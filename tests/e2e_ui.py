@@ -22,7 +22,7 @@ def newpg(b, w=1360, h=860, scheme='dark', mobile=None, **kw):
     pg.route('**/api/generate', lambda r: r.fulfill(status=200, content_type='application/json', body=CAPS) if r.request.method == 'GET' else r.continue_())
     return ctx, pg, errs
 def load(pg, path='/index.html'):
-    pg.goto(B + path); pg.wait_for_selector('#heroActions .btn'); pg.wait_for_timeout(250)
+    pg.goto(B + path); pg.add_style_tag(content='html{scroll-behavior:auto !important}'); pg.wait_for_selector('#heroActions .btn'); pg.wait_for_timeout(250)
 
 with sync_playwright() as p:
     b = p.chromium.launch()
@@ -193,7 +193,7 @@ with sync_playwright() as p:
     check('carrito: 45 Tab seguidos y el foco nunca cae dentro del carrito cerrado', not leaked)
     pg.click('#cartBtn'); pg.wait_for_timeout(350); check('carrito: abre (ya no inerte), foco en "cerrar", aria-expanded y scroll bloqueado', not pg.evaluate("document.getElementById('cart').inert") and pg.evaluate("document.activeElement.id") == 'closeCart' and pg.locator('#cartBtn').get_attribute('aria-expanded') == 'true' and pg.evaluate("document.body.classList.contains('no-scroll')"))
     pg.keyboard.press('Escape'); pg.wait_for_timeout(350); check('carrito: Esc lo cierra y el foco vuelve al botón del carrito', pg.evaluate("document.getElementById('cart').inert") and pg.evaluate("document.activeElement.id") == 'cartBtn')
-    pg.evaluate("document.getElementById('catalogo').scrollIntoView()"); pg.locator('[data-add="playera-1t"]').click(); pg.wait_for_timeout(400)
+    pg.evaluate("document.getElementById('catalogo').scrollIntoView()"); pg.locator('[data-detail-id="playera-1t"]').click(); pg.wait_for_timeout(600); pg.locator('#rows .detail.open [data-add="playera-1t"]').click(); pg.wait_for_timeout(400)
     check('carrito: "Comprar muestra directa" (antes SIN manejador, botón muerto) agrega el producto y abre el carrito', pg.locator('#cart.open').count() == 1 and pg.locator('#count').inner_text() == '1' and 'Playera' in pg.locator('#items').inner_text())
     check('carrito: sus textos van escapados y con botón "Quitar <producto>" accesible', 'Quitar' in pg.locator('#items button').first.get_attribute('aria-label')); ctx.close()
 
@@ -201,7 +201,7 @@ with sync_playwright() as p:
     ctx, pg, errs = newpg(b); allerrs += errs
     pg.goto(B + '/admin.html'); pg.fill('#pw', 'taller-seguro-2026'); pg.click('#loginBtn'); pg.wait_for_selector('#app:not([hidden])'); pg.goto(B + '/admin.html#site'); pg.wait_for_selector('.adm-site-sec')
     sec = lambda t: pg.locator('section.adm-site-sec', has_text=t)
-    check('admin/Sitio: editor con botones, insignias, cupos, valor, proceso y burbuja', pg.locator('section.adm-site-sec').count() == 6)
+    check('admin/Sitio: editor con botones, insignias, cupos, carruseles, valor, proceso y burbuja', pg.locator('section.adm-site-sec').count() == 7)
     check('admin/Sitio: muestra el estado REAL de cupos ("Ahora mismo: N órdenes activas…")', 'Ahora mismo' in sec('Barra de cupos').inner_text())
     href = sec('Botones principales').locator('input[placeholder^="#contacto"]').first; href.fill('javascript:alert(1)'); pg.click('text=Guardar cambios'); expect(pg.locator('#view .adm-error')).to_contain_text('ancla')
     check('admin/Sitio: un enlace "javascript:" se rechaza con mensaje claro', True); href.fill('#contacto')

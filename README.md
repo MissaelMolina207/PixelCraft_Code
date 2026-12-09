@@ -50,3 +50,24 @@ Backend: `api/generate.js` (un turno del chat) · `lib/prompts.js` (**aquí se e
 - **Calculadoras:** fórmulas puras en `lib/calc.js` (se prueban en Node), UI en `js/admin/calc.js`, valores base en la tabla `settings`.
 - **Ayuda pública:** `#ayuda` se alimenta de `data/help.json`; los mínimos salen del catálogo.
 - **Actualizar una base ya inicializada:** entra a `/admin` y pulsa «Inicializar base de datos» (migra columnas nuevas, idempotente).
+
+## Diseño y temas (claro / oscuro / sistema)
+
+- **Tokens:** `css/tokens.css` es la ÚNICA fuente de color. Usa `light-dark(claro, oscuro)` y `color-scheme`. Regla: nunca escribas un color suelto en el CSS; usa un token (si falta, agrégalo ahí).
+- **Tema:** `js/theme.js` guarda la elección (`pc-theme`) y pone `data-theme` en `<html>`. Un script de 1 línea en el `<head>` lo aplica antes de pintar. Sin elección = sigue al sistema operativo.
+- **Header:** `<header class="site-header">` es `sticky` (no `fixed`), 2 filas en escritorio; en móvil, buscador en la 2ª fila y menú ☰ (drawer) arriba a la derecha. `js/site-header.js` maneja drawer, scroll-spy y mide `--header-h`.
+- **Catálogo:** `js/catalog.js`. Al elegir una categoría, pasa al primer lugar de la línea y sus subcategorías (iconos SVG de `lib/icons.js`) aparecen pegadas a ella (animación FLIP).
+- **Contenido editable:** `/admin → Sitio` (botones, insignias, total de cupos, valor, proceso, mensajes de la burbuja). Se guarda en D1 y tiene prioridad sobre `data/content.json`. Valida `lib/content.js`.
+- **Cupos reales:** `GET /api/site` cuenta las órdenes activas del taller (Por asignar + En taller + Control de calidad, cualquier canal). Caché de borde de 30 s.
+- **Burbuja del Estudio IA:** `js/float.js` + `css/float.css`. Arrastrable (Pointer Events), con límites estrictos, imán a los bordes y tips aleatorios que se pueden silenciar. El logo se pone en `/admin → Sitio → Burbuja`.
+- **Regla de oro (otra vez):** nunca uses `<header>` dentro de componentes.
+
+## Carruseles y vista expandida del catálogo
+
+- **Filas de 10:** `js/catalog.js` parte la lista filtrada en bloques de 10 (`ROW_SIZE`). Más de 10 productos = fila nueva automática. El título de cada fila sale de `/admin → Sitio → Carruseles del catálogo` (1.ª línea = fila 1…); si faltan, usa «Más diseños (n)».
+- **Orden:** en `/admin → Catálogo`, ↑ ↓ cambia la posición de un producto (y con eso en qué fila cae).
+- **Visibles por pantalla:** `--n` en `css/sections.css` (1.5 en celular, 2 desde 480 px, 3 desde 640, 4 desde 900, 5 desde 1200). Las flechas `cat-prev` / `cat-next` avanzan una "página" y solo aparecen con mouse; en táctil se desliza (scroll-snap).
+- **Tarjeta:** insignias técnicas (`lib/techs.js`: agrega una técnica = una línea), precio de 1 pieza y mayoreo (`pmayoreo` + `minmay`; vacío = sin mayoreo). El mayoreo es informativo: el checkout cobra la muestra de 1 pieza.
+- **Vista expandida (inline):** clic en cualquier parte de la tarjeta o en «Ver detalles». Muestra precios, tolerancia (`tolerancia`), ficha técnica (`ficha`: una línea «Dato: valor») y comprar muestra / cotizar. Abajo: carrusel de relacionados (parecido por subcategoría/categoría/técnica + lo que buscaste + lo que ya viste, guardado SOLO en el navegador del cliente).
+- **Estudio IA:** «Rediseñar con el Estudio IA» (tarjeta y detalle) abre la burbuja con el producto como contexto: adjunta su foto (`img`, si tiene) y deja el concepto escrito. Evento `studio:open` → `js/float.js` → `studio:seed` → `js/studio.js`.
+- **Pruebas:** `tests/e2e_catalog.py`.

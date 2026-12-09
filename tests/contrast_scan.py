@@ -22,7 +22,8 @@ with sync_playwright() as p:
       await j('orders',{m:'POST',b:{customer_name:'Carlos Ruiz',phone:'4621234567',title:'15 playeras negras',price:3300,cost:1980,paid:1650,due_date:'2020-01-01',items:[{name:'Playera',qty:15}]}});
       await j('orders',{m:'POST',b:{customer_name:'Comprador ML',title:'3 playeras',channel:'Mercado Libre',ext_ref:'ML1',price:867,cost:450,fee:100}});
       await j('orders',{m:'POST',b:{customer_name:'Cot',phone:'4771112233',title:'50 playeras',stage:'quote',price:4940,cost:3800}});
-      await j('employees',{m:'POST',b:{name:'Ana Pérez',area:'Serigrafía'}}); }""", H)
+      await j('employees',{m:'POST',b:{name:'Ana Pérez',area:'Serigrafía'}});
+      for (let i=1;i<=12;i++) await j('products',{m:'POST',b:{name:'Diseño extra '+i+' con un nombre bastante largo para forzar el recorte',price:100+i,cat:'promo',categoria:'promocionales',subcategoria:'cristaleria-tazas',tag:'TAZA',tech:i%2?['sublimacion']:['laser','vinil','dtf'],pmayoreo:70,minmay:12,specs:'Taza cerámica 11 oz con impresión a todo color y acabado brillante.',tolerancia:'±0.5 mm',ficha:'Material: Cerámica\\nCapacidad: 11 oz\\nNota libre',img:i===1?'img/x.png':''}}); }""", H)
     caps='{"engine":"cloudflare","ready":true,"refs":true,"llm":true,"hd":false}'
     for scheme in ['light','dark']:
         for vpname,vp in [('desktop',{'width':1360,'height':860}),('mobile',{'width':390,'height':844})]:
@@ -30,12 +31,13 @@ with sync_playwright() as p:
             ctx=b.new_context(viewport=vp,color_scheme=scheme,is_mobile=mobile,has_touch=mobile); ctx.set_default_timeout(8000)
             pg=ctx.new_page(); pg.route('**/api/generate', lambda r: r.fulfill(status=200, content_type='application/json', body=caps))
             tag=f'{scheme}/{vpname}'
-            pg.goto(B+'/index.html'); pg.wait_for_selector('#heroActions .btn'); pg.wait_for_timeout(600)
+            pg.goto(B+'/index.html'); pg.add_style_tag(content='html{scroll-behavior:auto !important}'); pg.wait_for_selector('#heroActions .btn'); pg.wait_for_timeout(600)
             h=pg.evaluate('document.documentElement.scrollHeight'); y=0; fails=[]
             while y<h:
                 pg.evaluate(f'window.scrollTo(0,{y})'); pg.wait_for_timeout(120); fails+=scan(pg); y+=500
             report(f'{tag} · tienda completa', fails)
             pg.evaluate('window.scrollTo(0,0)'); pg.click('#chips [data-sector="textil"]'); pg.wait_for_timeout(500); pg.locator('#chips').scroll_into_view_if_needed(); report(f'{tag} · chips con subcategorías', scan(pg))
+            pg.click('#chips [data-sector="all"]'); pg.wait_for_timeout(400); pg.locator('[data-detail-id="llavero-3d"]').scroll_into_view_if_needed(); pg.locator('[data-detail-id="llavero-3d"]').click(); pg.wait_for_timeout(900); report(f'{tag} · vista expandida + relacionados', scan(pg)); pg.keyboard.press('Escape'); pg.wait_for_timeout(500)
             pg.evaluate("document.getElementById('bubbleTipText').textContent='Tip de prueba: pega tu logo en el chat.'; document.getElementById('bubbleTip').hidden=false;"); pg.wait_for_timeout(200); report(f'{tag} · globo de tips', scan(pg)); pg.evaluate("document.getElementById('bubbleTip').hidden=true")
             if mobile:
                 pg.click('#burger'); pg.wait_for_timeout(450); report(f'{tag} · drawer abierto', scan(pg)); pg.click('#drawerClose'); pg.wait_for_timeout(300)

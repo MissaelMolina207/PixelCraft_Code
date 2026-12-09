@@ -11,6 +11,7 @@ No son parte del sitio (Vercel las ignora): son tu red de seguridad antes de hac
 |---|---|
 | `smoke_srv.mjs` | Validador del contenido editable, cupos y configuración (sin navegador): `node tests/smoke_srv.mjs` |
 | `e2e_ui.py` | Tema, header de 2 filas, drawer, cupos reales, chips, burbuja (arrastre, límites, tips), panel, carrito, editor de contenido |
+| `e2e_catalog.py` | Filas de 10 y 3.er carrusel automático, tarjetas por pantalla (5/4/3/2/1.5), flechas, swipe táctil real, insignias y mayoreo, vista expandida, relacionados, traspaso de imagen+concepto al Estudio IA, editores del admin |
 | `e2e_admin.py` | Humo del admin: órdenes, productos, calculadoras, canales, tablero, tablas-tarjeta en móvil |
 | `contrast_scan.py` | Contraste WCAG AA (4.5:1) de TODO el texto visible, en claro y oscuro, incluyendo estados hover |
 | `responsive_audit.py` | Cero desbordamientos en 5 tamaños de pantalla × 2 temas × todas las vistas, drawer, chat y modales |

@@ -149,9 +149,11 @@ function trapTab(e) {
 }
 const onKey = e => { if (e.key === 'Escape') closePanel(); else trapTab(e); };
 
-export function openStudio({ prompt } = {}) {
+export function openStudio({ prompt, product, image } = {}) {
   const input = $('#chatInput');
-  if (prompt && input) { input.value = prompt; input.dispatchEvent(new Event('input')); }
+  // Con producto (botón "Rediseñar con el Estudio IA"): studio.js arma la conversación con su imagen y concepto.
+  if (product) document.dispatchEvent(new CustomEvent('studio:seed', { detail: { product, image, prompt } }));
+  else if (prompt && input) { input.value = prompt; input.dispatchEvent(new Event('input')); }
   if (S.open) return input?.focus();
   S.open = true;
   S.lastFocus = document.activeElement;

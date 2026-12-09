@@ -107,43 +107,9 @@ textarea:focus-visible,
 }
 
 /* Contenedor Carrusel Horizontal de Catálogo (Estilo E-commerce / Mercado Libre) */
-.ecommerce-carousel-wrapper {
-    position: relative;
-    display: flex;
-    align-items: center;
-}
 
-.ecommerce-grid {
-    display: flex;
-    gap: 16px;
-    overflow-x: auto;
-    scroll-behavior: smooth;
-    scroll-snap-type: x mandatory;
-    padding: 10px 4px 20px;
-    width: 100%;
-    scrollbar-width: none; /* Ocultar scrollbar en Firefox */
-}
-.ecommerce-grid::-webkit-scrollbar {
-    display: none; /* Ocultar scrollbar en Chrome/Safari */
-}
 
 /* Tarjetas Pro (Cards Robustas) */
-.ecommerce-grid .card {
-    flex: 0 0 280px;
-    scroll-snap-align: start;
-    background: var(--card);
-    border: 1px solid var(--line);
-    border-radius: 8px;
-    padding: 16px;
-    display: flex;
-    flex-direction: column;
-    justify-content: space-between;
-    transition: transform 0.2s, border-color 0.2s;
-}
-.ecommerce-grid .card:hover {
-    border-color: var(--red);
-    transform: translateY(-3px);
-}
 
 /* Contenedor de Galería e Imágenes en la Card */
 .card-gallery {
@@ -163,28 +129,3 @@ textarea:focus-visible,
     object-fit: cover;
 }
 
-/* Botones de navegación lateral del catálogo */
-.cat-nav-btn {
-    position: absolute;
-    top: 50%;
-    transform: translateY(-50%);
-    width: 40px;
-    height: 40px;
-    background: rgba(255, 255, 255, 0.9);
-    color: #111;
-    border: none;
-    border-radius: 50%;
-    font-size: 1.5rem;
-    cursor: pointer;
-    display: grid;
-    place-items: center;
-    z-index: 10;
-    box-shadow: 0 4px 12px rgba(0,0,0,0.3);
-    transition: background 0.2s, transform 0.2s;
-}
-.cat-nav-btn:hover {
-    background: #fff;
-    transform: translateY(-50%) scale(1.1);
-}
-.cat-prev { left: -20px; }
-.cat-next { right: -20px; }

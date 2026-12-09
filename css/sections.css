@@ -45,15 +45,106 @@
 .cat-nav-btn[hidden] { display: none !important; }
 .cat-prev, .chips-prev { left: -16px; }
 .cat-next, .chips-next { right: -16px; }
+.cat-nav-btn .ico { margin: 0 auto; }
 @media (hover: hover) and (pointer: fine) and (min-width: 700px) { .cat-nav-btn { display: grid; } }
 
-/* ---------- Tarjetas de producto fluidas ---------- */
-.ecommerce-carousel-wrapper { position: relative; display: flex; align-items: center; margin-bottom: 16px; }
-.ecommerce-grid { display: flex; gap: 14px; width: 100%; padding: 8px 2px 18px; overflow-x: auto; scroll-snap-type: x proximity; scrollbar-width: none; scroll-behavior: smooth; }
-.ecommerce-grid::-webkit-scrollbar { display: none; }
-.ecommerce-grid .card { flex: 0 0 clamp(210px, 68vw, 280px); scroll-snap-align: start; background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); padding: 16px; transition: transform 0.2s, box-shadow 0.2s, border-color 0.2s; }
-.ecommerce-grid .card:hover { transform: translateY(-3px); box-shadow: var(--shadow); border-color: color-mix(in srgb, var(--text) 26%, transparent); }
-.ecommerce-grid .card .price, .ecommerce-grid .card b.price { color: var(--accent); }
+/* ---------- Carruseles de productos: filas de máx. 10, con N visibles según la pantalla ----------
+ * Cómo funciona (versión junior):
+ *   • --n = cuántas tarjetas caben a la vez (fraccionario en celular: 1.5 deja asomar la siguiente = invita a deslizar).
+ *   • Cada tarjeta mide (ancho de la pista − huecos) ÷ n. Así N cambia solo con el ancho de pantalla, sin JavaScript.
+ *   • scroll-snap hace que al soltar el dedo (o al usar las flechas) la pista se acomode justo en el borde de una tarjeta.
+ *   • Las flechas (.cat-prev/.cat-next) avanzan UNA "página" = el ancho visible. Solo aparecen con mouse; en táctil se desliza. */
+/* minmax(0, 1fr): sin esto la columna "auto" crece hasta el ancho del CONTENIDO (10 tarjetas) y la pista se sale del contenedor (grid blowout). */
+#rows { display: grid; grid-template-columns: minmax(0, 1fr); gap: 30px; }
+.cat-row { min-width: 0; }
+.cat-row-head { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; margin-bottom: 6px; }
+.cat-row-head h3 { font-size: 1.3rem; max-width: none; }
+.cat-row-count { color: var(--muted); font-size: 0.85rem; white-space: nowrap; }
+.row-wrap { position: relative; display: flex; align-items: center; }
+.row-track {
+  --n: 1.5;      /* celulares: 1.5 */
+  --gap: 14px;
+  display: flex;
+  gap: var(--gap);
+  width: 100%;
+  padding: 8px 2px 14px;
+  overflow-x: auto;
+  scroll-snap-type: x mandatory;
+  scroll-padding-inline: 2px;   /* el snap respeta el padding de la pista: la 1.ª tarjeta queda en su lugar, no 2 px corrida */
+  scroll-behavior: smooth;
+  scrollbar-width: none;
+  overscroll-behavior-x: contain;
+}
+.row-track::-webkit-scrollbar { display: none; }
+@media (min-width: 480px) { .row-track { --n: 2; } }     /* celulares grandes */
+@media (min-width: 640px) { .row-track { --n: 3; } }     /* tablets chicas */
+@media (min-width: 900px) { .row-track { --n: 4; } }     /* laptops / tablets */
+@media (min-width: 1200px) { .row-track { --n: 5; } }    /* escritorio */
+.row-track > .card { flex: 0 0 calc((100% - (var(--n) - 1) * var(--gap)) / var(--n)); scroll-snap-align: start; }
+
+/* ---------- Tarjeta ---------- */
+.pro-card { container-type: inline-size; position: relative; display: flex; flex-direction: column; gap: 8px; padding: 12px; background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); cursor: pointer; transition: transform 0.2s, box-shadow 0.2s, border-color 0.2s; }
+.pro-card:hover { transform: translateY(-3px); box-shadow: var(--shadow); border-color: color-mix(in srgb, var(--text) 26%, transparent); }
+.pro-card[data-open="true"] { border-color: var(--red); box-shadow: 0 0 0 2px color-mix(in srgb, var(--red) 35%, transparent); }
+.pro-card .card-gallery, .detail-media .card-gallery { position: relative; }
+.pro-card .card-gallery { margin-bottom: 0; border-radius: 8px; }
+.pro-card h3 { margin: 0; font-size: 1rem; line-height: 1.25; max-width: none; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.pro-card .specs { margin: 0; color: var(--muted); font-size: 0.82rem; max-width: none; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.card-actions { display: grid; gap: 8px; margin-top: auto; padding-top: 4px; }
+.pro-card .btn { min-height: 42px; padding: 0 10px; font-size: 0.85rem; text-align: center; line-height: 1.2; }
+.btn.ai { background: var(--red); color: var(--on-red); border-color: var(--red); }
+.btn.ai:hover { background: var(--red-hover); }
+
+/* Insignias técnicas (Serigrafía, FDM, SLA, Láser…): sobre la foto, alto contraste en ambos temas */
+.tech-badges { display: flex; flex-wrap: wrap; gap: 4px; }
+.card-gallery .tech-badges { position: absolute; top: 8px; left: 8px; z-index: 2; }
+.tech-badge { display: inline-flex; align-items: center; gap: 4px; padding: 3px 9px 3px 7px; border-radius: 99px; background: var(--text); color: var(--bg); font: 700 0.68rem system-ui, sans-serif; letter-spacing: 0.03em; text-transform: uppercase; }
+.tech-badge .ico { width: 13px; height: 13px; }
+
+/* Precio: "$89 MXN (1 pza) | $65 MXN (mayoreo)" */
+.price-line { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 8px; }
+.price-line b { font-size: 1.15rem; color: var(--accent); }
+.price-line small { color: var(--muted); font-size: 0.78rem; }
+.price-line .sep { color: var(--muted); }
+/* La barra "|" solo cabe cuando la tarjeta es ancha; en tarjetas angostas el mayoreo baja a su propia línea sin dejar un "|" colgado. */
+@container (max-width: 330px) { .price-line .sep { display: none; } .price-line .pw { flex-basis: 100%; } }
+.price-line .pw b { color: var(--good); font-size: 1.05rem; }
+.price-line .save { padding: 1px 7px; border-radius: 99px; border: 1px solid color-mix(in srgb, var(--good) 55%, transparent); color: var(--good); font-size: 0.7rem; font-weight: 700; }
+
+/* ---------- Vista expandida inline (se abre bajo la fila de la tarjeta) ---------- */
+.detail { display: grid; grid-template-rows: 0fr; transition: grid-template-rows 0.38s cubic-bezier(0.2, 0.8, 0.2, 1); }
+.detail[hidden] { display: none; }
+.detail.open { grid-template-rows: 1fr; }
+.detail-inner { min-height: 0; overflow: hidden; }
+.detail-card { position: relative; display: grid; gap: 20px 28px; margin-top: 8px; padding: 18px; border: 1px solid color-mix(in srgb, var(--red) 55%, var(--line)); border-radius: var(--radius); background: var(--surface); }
+.detail-close { position: absolute; top: 8px; right: 8px; z-index: 3; background: var(--surface-2); border: 1px solid var(--line); }
+.detail-media { position: relative; }
+.detail-media .card-gallery { margin: 0; border-radius: 10px; }
+.detail-info { display: grid; gap: 14px; align-content: start; min-width: 0; }
+.detail-info h3 { margin: 0; padding-right: 44px; font-size: 1.5rem; max-width: none; }
+.detail-info h3:focus { outline: none; }
+.detail-lead { margin: 0; color: var(--muted); max-width: none; }
+.price-table { border-collapse: collapse; width: min(100%, 380px); }
+.price-table th { text-align: left; font-weight: 500; color: var(--muted); padding: 7px 0; border-bottom: 1px solid var(--line); }
+.price-table td { text-align: right; padding: 7px 0; border-bottom: 1px solid var(--line); font-weight: 700; }
+.price-table tr.ws td { color: var(--good); }
+.spec-list { list-style: none; display: grid; gap: 6px; margin: 0; padding: 0; }
+.spec-list li { display: grid; grid-template-columns: minmax(110px, 38%) 1fr; gap: 4px 16px; padding-bottom: 6px; border-bottom: 1px dashed var(--line); }
+.spec-list .k { color: var(--muted); }
+.spec-list .v { font-weight: 600; }
+.spec-list .plain { display: block; font-weight: 500; }
+.spec-empty { margin: 0; color: var(--muted); max-width: none; }
+.tolerance { margin: 0; padding: 9px 14px; border-left: 3px solid var(--red); background: color-mix(in srgb, var(--red) 8%, var(--surface)); border-radius: 0 8px 8px 0; max-width: none; }
+.detail-actions { display: flex; flex-wrap: wrap; gap: 10px; }
+.detail-actions .btn { min-height: 46px; }
+@media (max-width: 640px) { .detail-actions .btn { flex: 1 1 100%; } }
+.detail-related { min-width: 0; padding-top: 6px; border-top: 1px solid var(--line); }
+.detail-related h4 { margin: 12px 0 4px; font-size: 1.05rem; }
+@media (min-width: 800px) {
+  .detail-card { grid-template-columns: minmax(240px, 380px) 1fr; padding: 22px; }
+  .detail-related { grid-column: 1 / -1; }
+}
+.sr-only { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; border: 0; }
 
 /* ---------- Propuesta de valor ---------- */
 .value-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 240px), 1fr)); gap: 16px; }

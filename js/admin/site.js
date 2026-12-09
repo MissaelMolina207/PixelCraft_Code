@@ -82,6 +82,7 @@ export async function renderSite(root) {
   const steps = repeater({ items: c.process.steps, min: 1, max: 6, addLabel: '+ Paso', blank: { icon: 'check', title: '', text: '' },
     fields: [{ key: 'icon', label: 'Icono', kind: 'icon' }, { key: 'title', label: 'Título', kind: 'text', max: 60 }, { key: 'text', label: 'Texto', kind: 'area', max: 300, cls: 'span2' }] });
 
+  const rowTitles = el('textarea', { rows: 4, value: (c.catalog?.rows || []).join('\n'), placeholder: 'Un título por línea\nDiseños 3D Propios\nNuevos Textiles' });
   const logo = el('input', { type: 'text', maxlength: '200', value: c.bubble.logo, placeholder: 'img/logo.png  ó  https://…' });
   const msgArea = (list, ph) => el('textarea', { rows: 7, value: list.join('\n'), placeholder: ph });
   const tips = msgArea(c.bubble.tips, 'Un tip por línea'), ads = msgArea(c.bubble.ads, 'Una promo por línea'), recs = msgArea(c.bubble.recs, 'Una recomendación por línea'), jokes = msgArea(c.bubble.jokes, 'Un chiste por línea');
@@ -95,6 +96,7 @@ export async function renderSite(root) {
       capacity: { label: capLabel.value, total: capTotal.value },
       value: { title: valueTitle.value, lead: valueLead.value, items: valueItems.get() },
       process: { title: procTitle.value, lead: procLead.value, steps: steps.get() },
+      catalog: { rows: lines(rowTitles.value) },
       bubble: { logo: logo.value, tips: lines(tips.value), ads: lines(ads.value), recs: lines(recs.value), jokes: lines(jokes.value) }
     };
     try { await api('settings', { method: 'PUT', query: { key: 'site' }, body: { value } }); toast('Guardado. El sitio lo muestra en ~30 segundos.'); }
@@ -111,6 +113,7 @@ export async function renderSite(root) {
       el('div', { class: 'adm-grid' }, field('Etiqueta', capLabel), field('Cupos totales por semana (0 oculta la barra)', capTotal)), live ? el('p', { class: 'adm-hint' }, live) : null),
     panel('Propuesta de valor', null, el('div', { class: 'adm-grid' }, field('Título', valueTitle), field('Texto de apoyo (opcional)', valueLead)), valueItems.node),
     panel('Proceso', null, el('div', { class: 'adm-grid' }, field('Título', procTitle), field('Texto de apoyo (opcional)', procLead)), steps.node),
+    panel('Carruseles del catálogo', 'El catálogo se organiza en filas de máximo 10 productos (5 visibles en escritorio). Cuando hay más de 10, se crea otra fila abajo automáticamente. Aquí pones el título de cada fila: la 1.ª línea es para la fila 1, la 2.ª para la fila 2… Si faltan líneas, usa «Más diseños (n)». El orden de los productos (y por tanto en qué fila cae cada uno) se cambia con ↑ ↓ en Catálogo.', field('Títulos de las filas', rowTitles)),
     panel('Burbuja flotante del Estudio IA', 'Un mensaje se elige al azar cada cierto tiempo (hasta 12 por visita) y quien lo desee puede silenciarlos. Máximo 40 por categoría, 160 caracteres cada uno.',
       el('div', { class: 'adm-grid' }, field('Logo en el centro de la burbuja (ruta o https; vacío = destello)', logo, 'span2'),
         field('Tips de uso', tips), field('Promociones', ads), field('Recomendaciones', recs), field('Chistes', jokes))),

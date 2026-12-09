@@ -143,13 +143,46 @@ function welcome() {
   });
 }
 
-function reset() {
+function reset({ quiet = false } = {}) {
   if (S.busy) return;
   Object.assign(S, { refs: [], fresh: [], prev: null, last: null, asks: [] });
   ui.clear();
   ui.setTray([]);
   ui.setCta();
-  welcome();
+  if (!quiet) welcome();   // quiet: la conversación arranca con otro mensaje (ver seed)
+}
+
+/**
+ * "Rediseñar con el Estudio IA" desde el catálogo: el chat empieza LIMPIO con el producto como contexto inicial.
+ *   1) Adjunta la foto del producto como referencia (si tiene y el servidor acepta imágenes).
+ *   2) El asistente confirma el contexto y ofrece generar de inmediato con un toque (no gastamos una generación sin que el cliente lo pida).
+ *   3) El prompt queda escrito en el cuadro por si prefiere editarlo antes de enviar.
+ */
+async function seed({ product, image, prompt }) {
+  if (S.busy || S.caps.ready === false || !product) return;
+  reset({ quiet: true });
+  let attached = false;
+  if (image && S.caps.refs !== false) {
+    try {
+      const blob = await (await fetch(image)).blob();
+      const data = await prepareImage(new File([blob], 'producto', { type: blob.type }));
+      S.refs.push(data);
+      S.fresh.push(data);
+      attached = true;
+      ui.setTray(S.refs);
+    } catch { /* otro origen sin CORS, SVG u otro formato: se sigue solo con el concepto */ }
+  }
+  const input = document.getElementById('chatInput');
+  const setInput = v => { if (input) { input.value = v; input.dispatchEvent(new Event('input')); } };
+  const techs = product.techs?.length ? ` (${product.techs.join(' / ')})` : '';
+  const GO = 'Generar propuestas ahora';
+  ui.addBot({
+    text: `Tomé «${product.name}»${techs} como punto de partida. ${attached ? 'Ya adjunté su foto como referencia.' : 'Este producto no tiene foto en el catálogo, así que trabajo con el concepto.'} ¿Lo genero tal cual o quieres cambiar algo (colores, texto, estilo)?`,
+    chips: [GO, 'Otros colores', 'Más minimalista', 'Estilo retro'],
+    onChip: c => { if (c === GO) { setInput(''); ask(prompt); } else ask(`${c}: ${product.name}`); }
+  });
+  setInput(prompt);
+  ui.focus();
 }
 
 export function initStudio() {
@@ -167,6 +200,7 @@ export function initStudio() {
     if (waIsPlaceholder(store.site.whatsapp)) { e.preventDefault(); toast('Falta configurar el WhatsApp del taller en data/site.json.'); }
   });
   welcome();
+  document.addEventListener('studio:seed', e => seed(e.detail));   // lo dispara js/float.js al abrir con un producto
 
   // Capacidades del servidor: decide qué botones existen. Si falla, se asume todo disponible y el error real sale al enviar.
   fetch('/api/generate').then(r => (r.ok ? r.json() : Promise.reject())).then(c => {

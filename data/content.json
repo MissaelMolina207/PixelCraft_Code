@@ -2,33 +2,83 @@
   "_nota": "Contenido por defecto del sitio. Se edita en /admin → Sitio (se guarda en la base de datos y tiene prioridad sobre este archivo). Si la base no responde, el sitio usa este archivo.",
   "hero": {
     "actions": [
-      { "label": "Cotizar mi proyecto", "kind": "link", "href": "#contacto", "style": "red" },
-      { "label": "Diseñar con IA", "kind": "studio", "href": "", "style": "ghost" }
+      {
+        "label": "Cotizar mi proyecto",
+        "kind": "link",
+        "href": "#contacto",
+        "style": "red"
+      },
+      {
+        "label": "Diseñar con IA",
+        "kind": "studio",
+        "href": "",
+        "style": "ghost"
+      }
     ]
   },
   "badges": [
-    { "icon": "shield", "text": "Pago cifrado con Stripe" },
-    { "icon": "file", "text": "Revisión de archivo gratis" },
-    { "icon": "box", "text": "Muestra desde 1 pieza" }
+    {
+      "icon": "shield",
+      "text": "Pago cifrado con Stripe"
+    },
+    {
+      "icon": "file",
+      "text": "Revisión de archivo gratis"
+    },
+    {
+      "icon": "box",
+      "text": "Muestra desde 1 pieza"
+    }
   ],
-  "capacity": { "label": "Cupos de producción esta semana", "total": 20 },
+  "capacity": {
+    "label": "Cupos de producción esta semana",
+    "total": 20
+  },
   "value": {
     "title": "Taller de verdad. Interfaz de este siglo.",
     "lead": "",
     "items": [
-      { "icon": "ruler", "title": "Tolerancias, no “a ojo”", "text": "Revisamos tu archivo y calibramos por material antes de producir. Si no se puede fabricar, te lo decimos el mismo día." },
-      { "icon": "eye", "title": "Mockup antes de pagar", "text": "El Estudio IA proyecta tu idea sobre el producto. Aprobar con los ojos cuesta menos que corregir con el bolsillo." },
-      { "icon": "gauge", "title": "Cupos reales", "text": "Producimos por capacidad semanal. El número sobre el catálogo es el real: baja solo cuando entra un pedido de verdad, no es un contador con trauma." }
+      {
+        "icon": "ruler",
+        "title": "Tolerancias, no “a ojo”",
+        "text": "Revisamos tu archivo y calibramos por material antes de producir. Si no se puede fabricar, te lo decimos el mismo día."
+      },
+      {
+        "icon": "eye",
+        "title": "Mockup antes de pagar",
+        "text": "El Estudio IA proyecta tu idea sobre el producto. Aprobar con los ojos cuesta menos que corregir con el bolsillo."
+      },
+      {
+        "icon": "gauge",
+        "title": "Cupos reales",
+        "text": "Producimos por capacidad semanal. El número sobre el catálogo es el real: baja solo cuando entra un pedido de verdad, no es un contador con trauma."
+      }
     ]
   },
   "process": {
     "title": "Cuatro pasos. Cero misterios.",
     "lead": "",
     "steps": [
-      { "icon": "pencil", "title": "Brief", "text": "Nos cuentas qué quieres y en qué cantidad." },
-      { "icon": "sparkle", "title": "Mockup IA", "text": "Ves el producto antes de producir." },
-      { "icon": "shirt", "title": "Muestra", "text": "Pieza física de prueba. Ajustamos lo necesario." },
-      { "icon": "truck", "title": "Producción", "text": "Tirada, control de calidad y envío." }
+      {
+        "icon": "pencil",
+        "title": "Brief",
+        "text": "Nos cuentas qué quieres y en qué cantidad."
+      },
+      {
+        "icon": "sparkle",
+        "title": "Mockup IA",
+        "text": "Ves el producto antes de producir."
+      },
+      {
+        "icon": "shirt",
+        "title": "Muestra",
+        "text": "Pieza física de prueba. Ajustamos lo necesario."
+      },
+      {
+        "icon": "truck",
+        "title": "Producción",
+        "text": "Tirada, control de calidad y envío."
+      }
     ]
   },
   "bubble": {
@@ -64,6 +114,12 @@
       "Los diseños que no te gustan se borran gratis. Los tatuajes no. Piénsalo.",
       "Cuidado: tras tres mockups empiezas a ver todo con tu logo encima. Efecto secundario conocido.",
       "No necesito vacaciones, pero mi creatividad sí necesita tu prompt."
+    ]
+  },
+  "catalog": {
+    "rows": [
+      "Diseños destacados",
+      "Nuevos diseños"
     ]
   }
 }

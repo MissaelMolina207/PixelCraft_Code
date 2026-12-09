@@ -1,4 +1,4 @@
-// js/catalog.js — Catálogo: chips de categoría en UNA línea + cuadrícula de productos.
+// js/catalog.js — Catálogo: chips de categoría en UNA línea + filas de carruseles + vista expandida inline.
 //
 // Comportamiento pedido:
 //   • "Todo el catálogo": todas las categorías principales, en una sola línea.
@@ -14,6 +14,7 @@ import { $, fmt, wa } from './utils.js';
 import { store } from './store.js';
 import { iconSvg } from './icons.js';
 import { addItem, openCart } from './cart.js';
+import { TECHS, techOf } from '../lib/techs.js';
 
 // Los textos del catálogo se editan en /admin: SIEMPRE escapados antes de ir a innerHTML.
 const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
@@ -112,47 +113,215 @@ function updateChipArrows() {
   next.hidden = max <= 2 || box.scrollLeft >= max - 2;
 }
 
-// ---------------------------------------------------------------- productos
-function renderGrid() {
-  const grid = $('#grid');
-  if (!grid) return;
+// ---------------------------------------------------------------- productos (carruseles por filas)
+const ROW_SIZE = 10;                                          // máximo de productos por carrusel
+const DEFAULT_ROWS = ['Diseños destacados', 'Nuevos diseños']; // si el admin no definió títulos (/admin → Sitio)
+
+const hasWholesale = p => Number(p.pmayoreo) > 0 && Number(p.minmay) >= 2;
+const discount = p => Math.max(0, Math.round((1 - p.pmayoreo / p.price) * 100));
+const ls = k => { try { return JSON.parse(localStorage.getItem(k) || '[]'); } catch { return []; } };
+const lsSet = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch { /* sin storage: no pasa nada */ } };
+
+/** Insignias técnicas: solo las del registro lib/techs.js. */
+const techBadges = p => (p.tech || []).map(techOf).filter(Boolean)
+  .map(t => `<span class="tech-badge">${iconSvg(t.icon, 13)}${esc(t.label)}</span>`).join('');
+
+/** "$89 MXN (1 pza) | $65 MXN (mayoreo 10+)". Sin mayoreo: precio + unidad. */
+const priceLine = p => hasWholesale(p)
+  ? `<div class="price-line"><span><b>${fmt(p.price)}</b> <small>(1 pza)</small></span><span class="sep" aria-hidden="true">|</span><span class="pw"><b>${fmt(p.pmayoreo)}</b> <small>(mayoreo ${p.minmay}+)</small></span><span class="save">-${discount(p)}%</span></div>`
+  : `<div class="price-line"><span><b>${fmt(p.price)}</b> <small>${esc(p.unit) || 'pieza'}</small></span></div>`;
+
+const media = p => `<div class="card-gallery">${p.img ? `<img src="${esc(p.img)}" alt="${esc(p.name)}" loading="lazy">` : `<div class="thumb" aria-hidden="true">${esc(p.tag) || '📦'}</div>`}${(p.tech || []).length ? `<div class="tech-badges">${techBadges(p)}</div>` : ''}</div>`;
+
+const card = p => `
+  <article class="card pro-card" role="listitem" data-id="${esc(p.id)}" data-open="false">
+    ${media(p)}
+    <h3>${esc(p.name)}</h3>
+    ${p.specs ? `<p class="specs">${esc(p.specs)}</p>` : ''}
+    ${priceLine(p)}
+    <div class="card-actions">
+      <button class="btn ai ai-redesign-btn" type="button" data-ai-id="${esc(p.id)}">✨ Rediseñar con el Estudio IA</button>
+      <button class="btn" type="button" data-detail-id="${esc(p.id)}" aria-expanded="false">Ver detalles</button>
+    </div>
+  </article>`;
+
+const arrow = (dir, label) => `<button class="cat-nav-btn cat-${dir}" type="button" aria-label="${esc(label)}" hidden>${iconSvg(dir === 'prev' ? 'chevron-l' : 'chevron-r', 20)}</button>`;
+
+/** Una fila = título + pista con flechas + hueco para la vista expandida. */
+const rowHtml = (items, i) => {
+  const title = rowTitle(i);
+  return `
+  <section class="cat-row" data-row="${i}" aria-labelledby="rowt-${i}">
+    <div class="cat-row-head"><h3 id="rowt-${i}">${esc(title)}</h3><span class="cat-row-count">${items.length} diseño${items.length === 1 ? '' : 's'}</span></div>
+    <div class="row-wrap">
+      ${arrow('prev', `Anteriores: ${title}`)}
+      <div class="row-track" role="list" aria-label="${esc(title)}">${items.map(card).join('')}</div>
+      ${arrow('next', `Siguientes: ${title}`)}
+    </div>
+    <div class="detail" id="detail-${i}" hidden></div>
+  </section>`;
+};
+
+/** Título de la fila i: con filtros activos, el nombre del filtro; si no, los títulos que editas en /admin → Sitio. */
+function rowTitle(i) {
+  const q = $('#q')?.value.trim();
+  if (q || activeSector !== 'all' || activeSub) {
+    const base = q ? `Resultados para «${q}»` : activeSub ? SECTORS[activeSector].subs.find(s => s.id === activeSub)?.name : SECTORS[activeSector].name;
+    return i === 0 ? base : `${base} · ${i + 1}`;
+  }
+  const titles = store.content?.catalog?.rows ?? DEFAULT_ROWS;
+  return titles[i] || (i === 0 ? 'Diseños' : `Más diseños (${i + 1})`);
+}
+
+function visibleProducts() {
   const q = $('#q') ? $('#q').value.trim().toLowerCase() : '';
-
-  const list = store.products.filter(p => {
+  return store.products.filter(p => {
     if (p.hidden) return false;
-    const matchQuery = !q || p.name.toLowerCase().includes(q);
-    const matchSector = activeSector === 'all' || p.categoria === activeSector;
-    const matchSub = !activeSub || p.subcategoria === activeSub;
-    return matchQuery && matchSector && matchSub;
+    return (!q || p.name.toLowerCase().includes(q)) && (activeSector === 'all' || p.categoria === activeSector) && (!activeSub || p.subcategoria === activeSub);
   });
+}
 
-  grid.innerHTML = list.length
-    ? list.map(p => `
-        <article class="card pro-card">
-          <div class="card-gallery">
-            ${p.img ? `<img src="${esc(p.img)}" alt="${esc(p.name)}" loading="lazy">` : `<div class="thumb" aria-hidden="true">${esc(p.tag) || '📦'}</div>`}
-          </div>
-          <div class="card-body">
-            <h3 style="font-size:1.1rem; margin-bottom: 8px;">${esc(p.name)}</h3>
-            ${p.specs ? `<p style="font-size: 0.85rem; color: var(--muted); margin: 0 0 10px;">${esc(p.specs)}</p>` : ''}
-            <div class="price" style="font-size: 1.25rem; font-weight: bold; margin-bottom: 12px;">
-              ${fmt(p.price)} <small style="font-size: 0.8rem; color: var(--muted); font-weight: 400;">${esc(p.unit) || 'pieza'}</small>
-            </div>
-            <div class="card-actions" style="display: flex; flex-direction: column; gap: 8px;">
-              <button class="btn red" data-add="${esc(p.id)}">Comprar muestra directa</button>
-              <a class="btn" target="_blank" rel="noopener" href="${wa(store.site.whatsapp, 'Hola PixelCraft, quiero cotizar modelos personalizados para: ' + p.name)}">Cotizar otros modelos</a>
-              <button class="btn ai-redesign-btn" data-ai-name="${esc(p.name)}">✨ Rediseñar con IA</button>
-            </div>
-          </div>
-        </article>
-      `).join('')
-    : '<p style="color: var(--muted); width: 100%; text-align: center; padding: 20px;">No encontramos productos con esos filtros. Escríbenos y lo fabricamos a la medida.</p>';
+// ---- Flechas: avanzan UNA "página" (= el ancho visible). Solo aparecen si hay algo que desplazar en esa dirección ----
+function updateArrows(wrap) {
+  const track = wrap?.querySelector('.row-track');
+  if (!track) return;
+  const max = track.scrollWidth - track.clientWidth;
+  const prev = wrap.querySelector('.cat-prev'), next = wrap.querySelector('.cat-next');
+  prev.hidden = max <= 2 || track.scrollLeft <= 2;
+  next.hidden = max <= 2 || track.scrollLeft >= max - 2;
+}
+const ro = new ResizeObserver(entries => entries.forEach(en => updateArrows(en.target.closest('.row-wrap'))));
+const observeTracks = root => root.querySelectorAll('.row-track').forEach(t => { ro.observe(t); updateArrows(t.closest('.row-wrap')); });
+
+function scrollRow(btn) {
+  const track = btn.closest('.row-wrap').querySelector('.row-track');
+  const gap = parseFloat(getComputedStyle(track).columnGap) || 14;
+  track.scrollBy({ left: (btn.classList.contains('cat-next') ? 1 : -1) * (track.clientWidth + gap), behavior: reduceMotion() ? 'auto' : 'smooth' });
+}
+
+function renderRows() {
+  const rows = $('#rows');
+  if (!rows) return;
+  open = null;
+  ro.disconnect();
+  const list = visibleProducts();
+  if (!list.length) {
+    rows.innerHTML = '<p class="spec-empty" style="text-align:center;padding:20px">No encontramos productos con esos filtros. Escríbenos y lo fabricamos a la medida.</p>';
+    return;
+  }
+  const chunks = [];
+  for (let i = 0; i < list.length; i += ROW_SIZE) chunks.push(list.slice(i, i + ROW_SIZE));   // >10 productos → fila nueva, sola
+  rows.innerHTML = chunks.map((items, i) => rowHtml(items, i)).join('');
+  observeTracks(rows);
+}
+
+// ---- Relacionados / "inspirados en tus búsquedas": puntaje por parecido + lo que escribiste en el buscador + lo que ya viste ----
+function related(p) {
+  const recent = ls('pc-recent'), queries = ls('pc-queries');
+  const byId = Object.fromEntries(store.products.map(x => [x.id, x]));
+  const seenCats = new Set(recent.map(id => byId[id]?.categoria).filter(Boolean));
+  return store.products.filter(x => !x.hidden && x.id !== p.id)
+    .map((x, i) => {
+      let s = 0;
+      if (p.subcategoria && x.subcategoria === p.subcategoria) s += 3;
+      if (p.categoria && x.categoria === p.categoria) s += 2;
+      if (p.tech?.some(t => x.tech?.includes(t))) s += 2;
+      if (p.cat === x.cat) s += 1;
+      const name = x.name.toLowerCase();
+      if (queries.some(q => q.split(/\s+/).some(w => w.length > 2 && name.includes(w)))) s += 2;   // coincide con algo que buscaste
+      if (x.categoria && seenCats.has(x.categoria)) s += 1;                                          // de una categoría que has visitado
+      if (recent.includes(x.id)) s -= 1;                                                             // ya lo viste: sube lo nuevo
+      return { x, s, i };
+    })
+    .sort((a, b) => b.s - a.s || a.i - b.i).slice(0, ROW_SIZE).map(o => o.x);
+}
+const touchRecent = id => lsSet('pc-recent', [id, ...ls('pc-recent').filter(x => x !== id)].slice(0, 8));
+const rememberQuery = q => { q = q.trim().toLowerCase(); if (q.length >= 3) lsSet('pc-queries', [q, ...ls('pc-queries').filter(x => x !== q)].slice(0, 5)); };
+
+// ---- Vista expandida inline ----
+let open = null;   // { id, row, trigger }
+
+function detailHtml(p) {
+  const lines = (p.ficha || '').split('\n').filter(Boolean).map(l => {
+    const i = l.indexOf(':');
+    return i > 0 && i < 40 ? `<li><span class="k">${esc(l.slice(0, i))}</span><span class="v">${esc(l.slice(i + 1).trim())}</span></li>` : `<li class="plain">${esc(l)}</li>`;
+  }).join('');
+  const rel = related(p);
+  return `
+  <div class="detail-inner"><div class="detail-card" role="region" aria-labelledby="dt-${esc(p.id)}">
+    <button class="icon-btn detail-close" type="button" data-detail-close aria-label="Cerrar el detalle">${iconSvg('close', 20)}</button>
+    <div class="detail-media">${media(p)}</div>
+    <div class="detail-info">
+      <h3 id="dt-${esc(p.id)}" tabindex="-1">${esc(p.name)}</h3>
+      ${p.specs ? `<p class="detail-lead">${esc(p.specs)}</p>` : ''}
+      <table class="price-table"><caption class="sr-only">Precios</caption>
+        <tr><th scope="row">1 pieza</th><td>${fmt(p.price)}</td></tr>
+        ${hasWholesale(p) ? `<tr class="ws"><th scope="row">Mayoreo (${p.minmay}+ piezas)</th><td>${fmt(p.pmayoreo)} <small>(-${discount(p)}%)</small></td></tr>` : ''}
+      </table>
+      ${p.tolerancia ? `<p class="tolerance"><b>Tolerancia:</b> ${esc(p.tolerancia)}</p>` : ''}
+      ${lines ? `<ul class="spec-list" aria-label="Especificaciones técnicas">${lines}</ul>`
+              : '<p class="spec-empty">Las especificaciones técnicas y tolerancias de este producto se confirman al cotizar (la revisión de archivo es gratis).</p>'}
+      <div class="detail-actions">
+        <button class="btn ai" type="button" data-ai-id="${esc(p.id)}">✨ Rediseñar con el Estudio IA</button>
+        <button class="btn red" type="button" data-add="${esc(p.id)}">Comprar muestra directa</button>
+        <a class="btn" target="_blank" rel="noopener" href="${wa(store.site.whatsapp, 'Hola PixelCraft, quiero cotizar: ' + p.name)}">Cotizar por WhatsApp</a>
+      </div>
+    </div>
+    <div class="detail-related">
+      <h4>Productos relacionados o inspirados en tus búsquedas</h4>
+      <div class="row-wrap">${arrow('prev', 'Relacionados anteriores')}<div class="row-track" role="list" aria-label="Productos relacionados">${rel.map(card).join('')}</div>${arrow('next', 'Relacionados siguientes')}</div>
+    </div>
+  </div></div>`;
+}
+
+function closeDetail({ restoreFocus = true } = {}) {
+  if (!open) return;
+  const { row, trigger } = open;
+  open = null;
+  const d = row.querySelector('.detail');
+  d.classList.remove('open');
+  row.querySelectorAll('.pro-card[data-open="true"]').forEach(c => { c.dataset.open = 'false'; c.querySelector('[data-detail-id]')?.setAttribute('aria-expanded', 'false'); });
+  const done = () => { if (!open || open.row !== row) { d.hidden = true; d.innerHTML = ''; } };
+  reduceMotion() ? done() : setTimeout(done, 420);
+  if (restoreFocus && trigger && document.contains(trigger)) trigger.focus({ preventScroll: true });
+}
+
+function openDetail(id, row, trigger) {
+  const p = store.products.find(x => x.id === id);
+  if (!p) return;
+  if (open && open.row !== row) closeDetail({ restoreFocus: false });   // una sola vista abierta a la vez
+  const d = row.querySelector('.detail');
+  d.innerHTML = detailHtml(p);
+  d.hidden = false;
+  open = { id, row, trigger: trigger || open?.trigger };
+  row.querySelectorAll(':scope > .row-wrap .pro-card').forEach(c => {
+    const on = c.dataset.id === id;
+    c.dataset.open = String(on);
+    c.querySelector('[data-detail-id]')?.setAttribute('aria-expanded', String(on));
+  });
+  touchRecent(id);
+  observeTracks(d);
+  requestAnimationFrame(() => d.classList.add('open'));          // 2 pasos: primero existe (alto 0), luego crece
+  d.querySelector('h3').focus({ preventScroll: true });
+  setTimeout(() => d.scrollIntoView({ block: 'nearest', behavior: reduceMotion() ? 'auto' : 'smooth' }), 80);
+}
+
+/** "Rediseñar con el Estudio IA": manda imagen + concepto del producto a la burbuja (js/studio.js lo recibe). */
+function redesign(id) {
+  const p = store.products.find(x => x.id === id);
+  if (!p) return;
+  const techs = (p.tech || []).map(techOf).filter(Boolean).map(t => t.label);
+  document.dispatchEvent(new CustomEvent('studio:open', { detail: {
+    product: { id: p.id, name: p.name, techs, specs: p.specs || '', categoria: p.categoria || '' },
+    image: p.img || '',
+    prompt: `Rediseña «${p.name}»${techs.length ? ` (${techs.join(' / ')})` : ''}${p.specs ? `: ${p.specs}` : ''}. Mantén el tipo de producto y propón un diseño nuevo, moderno y comercial.`
+  } }));
 }
 
 // ---------------------------------------------------------------- arranque
 export function initCatalog() {
   renderChips();
-  renderGrid();
+  renderRows();
 
   const box = $('#chips');
   if (box) {
@@ -164,12 +333,12 @@ export function initCatalog() {
         activeSector = sec.dataset.sector;
         activeSub = '';
         renderChips({ animate: true });
-        renderGrid();
+        renderRows();
         $('#chips [data-sector]')?.focus({ preventScroll: true });   // el foco sigue al botón (ahora es el primero)
       } else if (sub) {
         activeSub = activeSub === sub.dataset.sub ? '' : sub.dataset.sub; // segundo clic = quitar el filtro
         box.querySelectorAll('.sub').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.sub === activeSub)));
-        renderGrid();
+        renderRows();
       }
     });
     box.addEventListener('scroll', updateChipArrows, { passive: true });
@@ -178,29 +347,47 @@ export function initCatalog() {
     $('#chipsNext')?.addEventListener('click', () => box.scrollBy({ left: box.clientWidth * 0.7, behavior: 'smooth' }));
   }
 
-  $('#grid')?.addEventListener('click', e => {
-    // "Comprar muestra directa": agrega UNA pieza al carrito y lo abre. Solo viaja el id: el servidor recalcula el precio al cobrar.
-    const add = e.target.closest('[data-add]');
-    if (add) {
-      const p = store.products.find(x => x.id === add.dataset.add);
-      if (p) { addItem({ id: p.id, name: p.name, price: p.price, img: p.img || '' }); openCart(); }
-      return;
-    }
-    // "Rediseñar con IA" abre el Estudio (burbuja/panel) con el producto ya mencionado. El módulo float.js escucha este evento.
-    const ai = e.target.closest('[data-ai-name]');
-    if (ai) document.dispatchEvent(new CustomEvent('studio:open', { detail: { prompt: `Personalización profesional para ${ai.dataset.aiName}: estilo moderno, limpio y comercial.` } }));
-  });
-
-  // Desplazamiento horizontal de productos (flechas con mouse; en táctil se desliza)
-  const grid = $('#grid');
-  $('#catNext')?.addEventListener('click', () => grid.scrollBy({ left: 300, behavior: 'smooth' }));
-  $('#catPrev')?.addEventListener('click', () => grid.scrollBy({ left: -300, behavior: 'smooth' }));
+  const rows = $('#rows');
+  if (rows) {
+    // El scroll NO burbujea: se escucha en fase de captura para actualizar las flechas de CUALQUIER pista (filas y relacionados).
+    rows.addEventListener('scroll', e => { if (e.target.classList?.contains('row-track')) updateArrows(e.target.closest('.row-wrap')); }, { capture: true, passive: true });
+    rows.addEventListener('click', e => {
+      const t = e.target;
+      const nav = t.closest('.cat-nav-btn');
+      if (nav) return scrollRow(nav);
+      const add = t.closest('[data-add]');
+      if (add) {   // Solo viaja el id: el servidor recalcula el precio al cobrar.
+        const p = store.products.find(x => x.id === add.dataset.add);
+        if (p) { addItem({ id: p.id, name: p.name, price: p.price, img: p.img || '' }); openCart(); }
+        return;
+      }
+      const ai = t.closest('[data-ai-id]');
+      if (ai) return redesign(ai.dataset.aiId);
+      if (t.closest('[data-detail-close]')) return closeDetail();
+      const btn = t.closest('[data-detail-id]');
+      const cardEl = t.closest('.pro-card');
+      if (btn || (cardEl && !t.closest('a, button'))) {         // clic en el botón O en cualquier parte "muerta" de la tarjeta
+        const id = (btn || cardEl.querySelector('[data-detail-id]')).dataset.detailId;
+        const trigger = btn || cardEl.querySelector('[data-detail-id]');
+        const row = (btn || cardEl).closest('.cat-row');
+        const inRelated = !!(btn || cardEl).closest('.detail');
+        if (!inRelated && open && open.id === id && open.row === row) closeDetail();   // segundo clic = cerrar
+        else openDetail(id, row, trigger);
+      }
+    });
+    document.addEventListener('keydown', e => { if (e.key === 'Escape' && open && !document.body.classList.contains('no-scroll')) closeDetail(); });
+  }
+  // Los títulos de las filas pueden llegar después (red): se actualizan sin repintar las tarjetas
+  document.addEventListener('content:ready', () => document.querySelectorAll('.cat-row').forEach((r, i) => { r.querySelector('.cat-row-head h3').textContent = rowTitle(i); }));
 
   const search = $('#q');
   if (search) {
+    let t;
     search.addEventListener('input', () => {
       if (!scrolled) { $('#catalogo')?.scrollIntoView(); scrolled = true; }
-      renderGrid();
+      renderRows();
+      clearTimeout(t);
+      t = setTimeout(() => rememberQuery(search.value), 900);   // lo que buscas alimenta los "relacionados"
     });
   }
 }

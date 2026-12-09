@@ -200,11 +200,8 @@
                     <button class="cat-nav-btn chips-next" id="chipsNext" type="button" aria-label="Categorías siguientes"><i data-icon="chevron-r" data-size="20"></i></button>
                 </div>
 
-                <div class="ecommerce-carousel-wrapper">
-                    <button class="cat-nav-btn cat-prev" id="catPrev" type="button" aria-label="Productos anteriores"><i data-icon="chevron-l" data-size="20"></i></button>
-                    <div class="ecommerce-grid" id="grid"></div>
-                    <button class="cat-nav-btn cat-next" id="catNext" type="button" aria-label="Productos siguientes"><i data-icon="chevron-r" data-size="20"></i></button>
-                </div>
+                <!-- Filas de carruseles: cada 10 productos se genera una fila nueva (ver js/catalog.js) -->
+                <div id="rows" aria-live="polite"></div>
 
                 <p class="note" style="margin-top:16px">Precios de muestra en MXN. En volumen el costo por pieza baja: cotiza.</p>
             </div>

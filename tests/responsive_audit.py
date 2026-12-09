@@ -31,7 +31,8 @@ with sync_playwright() as p:
       await fetch('/api/admin?r=login',{method:'POST',headers:H,body:JSON.stringify({password:'taller-seguro-2026'})}); await j('init',{m:'POST'});
       await j('orders',{m:'POST',b:{customer_name:'Carlos Ruiz con un nombre bastante largo para probar',phone:'4621234567',title:'15 playeras negras serigrafía frente con título larguísimo para forzar desbordes',price:3300,cost:1980,paid:1650,due_date:'2020-01-01',items:[{name:'Playera',qty:15}],stage:'shipping',carrier:'DHL',guide:'1234567890'}});
       await j('orders',{m:'POST',b:{customer_name:'Comprador ML',title:'3 playeras',channel:'Mercado Libre',ext_ref:'ML-2000111222333',price:867,cost:450,fee:100}});
-      await j('employees',{m:'POST',b:{name:'Ana Pérez',area:'Serigrafía'}}); }""", H)
+      await j('employees',{m:'POST',b:{name:'Ana Pérez',area:'Serigrafía'}});
+      for (let i=1;i<=12;i++) await j('products',{m:'POST',b:{name:'Diseño extra '+i+' con un nombre larguísimo para forzar desbordes y recortes en la tarjeta',price:100+i,cat:'promo',categoria:'promocionales',subcategoria:'cristaleria-tazas',tag:'TAZA',tech:i%2?['sublimacion']:['laser','vinil','dtf'],pmayoreo:70,minmay:12,specs:'Taza cerámica 11 oz con impresión a todo color y acabado brillante.',tolerancia:'±0.5 mm',ficha:'Material: Cerámica esmaltada de alta resistencia\\nCapacidad: 11 oz\\nNota libre muy larga que debe ajustarse sin desbordar el contenedor',img:i===1?'img/x.png':''}}); }""", H)
     caps='{"engine":"cloudflare","ready":true,"refs":true,"llm":true,"hd":false}'
     for scheme in ['light','dark']:
       for name,w,h in VPS:
@@ -41,6 +42,8 @@ with sync_playwright() as p:
         pg.goto(B+'/index.html'); pg.wait_for_selector('#heroActions .btn'); pg.wait_for_timeout(500)
         pg.click('#chips [data-sector="publicidad"]'); pg.wait_for_timeout(500)
         chk(f'{tag} tienda (chips con subcategorías)', pg.evaluate(OVER))
+        pg.click('#chips [data-sector="all"]'); pg.wait_for_timeout(400); chk(f'{tag} filas de carruseles', pg.evaluate(OVER))
+        pg.add_style_tag(content='html{scroll-behavior:auto !important}'); pg.locator('[data-detail-id="llavero-3d"]').scroll_into_view_if_needed(); pg.locator('[data-detail-id="llavero-3d"]').click(); pg.wait_for_timeout(900); chk(f'{tag} vista expandida + relacionados', pg.evaluate(OVER)); pg.keyboard.press('Escape'); pg.wait_for_timeout(500)
         if w<900:
             pg.click('#burger'); pg.wait_for_timeout(450); chk(f'{tag} drawer abierto', pg.evaluate(OVER)); pg.click('#drawerClose'); pg.wait_for_timeout(300)
         pg.click('#studioBubble'); pg.wait_for_timeout(600); chk(f'{tag} panel del chat', pg.evaluate(OVER)); pg.keyboard.press('Escape'); pg.wait_for_timeout(350)

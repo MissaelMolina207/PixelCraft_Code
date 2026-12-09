@@ -430,7 +430,6 @@ footer {
 }
 
 /* Contenedores de Carruseles con visibilidad de flechas en Hover */
-.ecommerce-carousel-wrapper,
 .chips-carousel-wrapper {
     position: relative;
     display: flex;
@@ -439,14 +438,12 @@ footer {
 }
 
 /* Ocultar botones por defecto y mostrarlos en Hover sobre el contenedor */
-.ecommerce-carousel-wrapper .cat-nav-btn,
 .chips-carousel-wrapper .cat-nav-btn {
     opacity: 0;
     pointer-events: none;
     transition: opacity 0.25s ease, background 0.2s, transform 0.2s;
 }
 
-.ecommerce-carousel-wrapper:hover .cat-nav-btn,
 .chips-carousel-wrapper:hover .cat-nav-btn {
     opacity: 1;
     pointer-events: auto;
@@ -472,54 +469,5 @@ footer {
 }
 
 /* Carrusel Horizontal de Productos */
-.ecommerce-grid {
-    display: flex;
-    gap: 16px;
-    overflow-x: auto;
-    scroll-behavior: smooth;
-    scroll-snap-type: x mandatory;
-    padding: 10px 4px 20px;
-    width: 100%;
-    scrollbar-width: none;
-}
-.ecommerce-grid::-webkit-scrollbar {
-    display: none;
-}
-.ecommerce-grid .card {
-    flex: 0 0 clamp(220px, 72vw, 280px);
-    scroll-snap-align: start;
-    background: var(--card);
-    border: 1px solid var(--line);
-    border-radius: 8px;
-    padding: 16px;
-    display: flex;
-    flex-direction: column;
-    justify-content: space-between;
-    transition: transform 0.2s, border-color 0.2s;
-}
 
 /* Botones flotantes de navegación */
-.cat-nav-btn {
-    position: absolute;
-    top: 50%;
-    transform: translateY(-50%);
-    width: 38px;
-    height: 38px;
-    background: var(--glass);
-    color: var(--white);
-    border: 1px solid var(--line);
-    border-radius: 50%;
-    font-size: 1.3rem;
-    cursor: pointer;
-    display: grid;
-    place-items: center;
-    z-index: 10;
-    box-shadow: 0 4px 12px rgba(0,0,0,0.4);
-}
-.cat-nav-btn:hover {
-    background: var(--red);
-    border-color: var(--red);
-    transform: translateY(-50%) scale(1.08);
-}
-.cat-prev, .chips-prev { left: -18px; }
-.cat-next, .chips-next { right: -18px; }
