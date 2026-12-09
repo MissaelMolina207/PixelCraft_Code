@@ -1,0 +1,59 @@
+import subprocess, sys
+from playwright.sync_api import sync_playwright
+srv = subprocess.Popen(['node','--no-warnings','devserver.mjs'], cwd=__import__('os').path.dirname(__import__('os').path.abspath(__file__)), stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True); srv.stdout.readline()
+B='http://127.0.0.1:8790'; H={'X-Requested-With':'pc-admin','Content-Type':'application/json'}
+OVER = r"""
+() => {
+  const W = document.documentElement.clientWidth, bad = [];
+  const clipped = el => { for (let a = el.parentElement; a; a = a.parentElement) { const o = getComputedStyle(a).overflowX; if (['auto','scroll','hidden','clip'].includes(o)) { const r = a.getBoundingClientRect(); if (r.right <= W + 1 && r.left >= -1) return true; } } return false; };
+  for (const el of document.body.querySelectorAll('*')) {
+    if (el.closest('[inert]') || el.closest('[hidden]') || el.closest('[aria-hidden="true"]')) continue;
+    const cs = getComputedStyle(el); if (cs.display === 'none' || cs.visibility === 'hidden') continue;
+    const r = el.getBoundingClientRect(); if (r.width < 1 || r.height < 1) continue;
+    if (cs.position === 'fixed' && (r.right <= 0 || r.left >= W)) continue;
+    if ((r.right > W + 1 || r.left < -1) && !clipped(el)) bad.push({ t: el.tagName.toLowerCase() + (el.id ? '#' + el.id : '') + (typeof el.className === 'string' && el.className ? '.' + el.className.trim().split(/\s+/)[0] : ''), l: Math.round(r.left), r: Math.round(r.right), w: W });
+  }
+  return { docOverflow: document.documentElement.scrollWidth > W + 1, scrollW: document.documentElement.scrollWidth, W, bad: bad.slice(0, 6), n: bad.length };
+}
+"""
+VPS=[('360x740',360,740),('390x844',390,844),('768x1024',768,1024),('1024x768',1024,768),('1440x900',1440,900)]
+fails=0; total=0
+def chk(label, res):
+    global fails,total
+    total+=1
+    if res['docOverflow'] or res['n']:
+        fails+=1; print(f"  ✗ {label}: doc={res['scrollW']}>{res['W']}  elementos={res['n']}  {res['bad'][:4]}")
+    else: print(f"  ✓ {label}")
+with sync_playwright() as p:
+    b=p.chromium.launch()
+    c0=b.new_context(); p0=c0.new_page(); p0.goto(B+'/admin.html')
+    p0.evaluate("""async (H) => { const j=(r,o={})=>fetch('/api/admin?r='+r,{method:o.m||'GET',headers:H,body:o.b?JSON.stringify(o.b):undefined}).then(x=>x.json());
+      await fetch('/api/admin?r=login',{method:'POST',headers:H,body:JSON.stringify({password:'taller-seguro-2026'})}); await j('init',{m:'POST'});
+      await j('orders',{m:'POST',b:{customer_name:'Carlos Ruiz con un nombre bastante largo para probar',phone:'4621234567',title:'15 playeras negras serigrafía frente con título larguísimo para forzar desbordes',price:3300,cost:1980,paid:1650,due_date:'2020-01-01',items:[{name:'Playera',qty:15}],stage:'shipping',carrier:'DHL',guide:'1234567890'}});
+      await j('orders',{m:'POST',b:{customer_name:'Comprador ML',title:'3 playeras',channel:'Mercado Libre',ext_ref:'ML-2000111222333',price:867,cost:450,fee:100}});
+      await j('employees',{m:'POST',b:{name:'Ana Pérez',area:'Serigrafía'}}); }""", H)
+    caps='{"engine":"cloudflare","ready":true,"refs":true,"llm":true,"hd":false}'
+    for scheme in ['light','dark']:
+      for name,w,h in VPS:
+        ctx=b.new_context(viewport={'width':w,'height':h},color_scheme=scheme,is_mobile=w<500,has_touch=w<800); ctx.set_default_timeout(8000)
+        pg=ctx.new_page(); pg.route('**/api/generate', lambda r: r.fulfill(status=200, content_type='application/json', body=caps))
+        tag=f'{scheme}/{name}'
+        pg.goto(B+'/index.html'); pg.wait_for_selector('#heroActions .btn'); pg.wait_for_timeout(500)
+        pg.click('#chips [data-sector="publicidad"]'); pg.wait_for_timeout(500)
+        chk(f'{tag} tienda (chips con subcategorías)', pg.evaluate(OVER))
+        if w<900:
+            pg.click('#burger'); pg.wait_for_timeout(450); chk(f'{tag} drawer abierto', pg.evaluate(OVER)); pg.click('#drawerClose'); pg.wait_for_timeout(300)
+        pg.click('#studioBubble'); pg.wait_for_timeout(600); chk(f'{tag} panel del chat', pg.evaluate(OVER)); pg.keyboard.press('Escape'); pg.wait_for_timeout(350)
+        pg.evaluate("document.getElementById('bubbleTipText').textContent='Tip largo de prueba para medir el globo: pega tu logo directo en el chat y te lo pongo en una playera.'; document.getElementById('bubbleTip').hidden=false;"); pg.wait_for_timeout(150); chk(f'{tag} globo de tips', pg.evaluate(OVER)); pg.evaluate("document.getElementById('bubbleTip').hidden=true")
+        pg.goto(B+'/rastreo.html'); pg.fill('#folio','PC-1001'); pg.fill('#tel','4567'); pg.click('#trackBtn'); pg.wait_for_selector('.track-steps'); pg.wait_for_timeout(250); chk(f'{tag} rastreo', pg.evaluate(OVER))
+        pg.goto(B+'/index.html#ayuda'); pg.wait_for_selector('.help-tab'); chk(f'{tag} ayuda', pg.evaluate(OVER))
+        pg.goto(B+'/admin.html'); chk(f'{tag} admin login', pg.evaluate(OVER))
+        pg.fill('#pw','taller-seguro-2026'); pg.click('#loginBtn'); pg.wait_for_selector('#app:not([hidden])')
+        for view in ['panel','orders','board','calc','channels','site','team','products']:
+            pg.goto(B+f'/admin.html#{view}'); pg.wait_for_timeout(600); chk(f'{tag} admin/{view}', pg.evaluate(OVER))
+        pg.goto(B+'/admin.html#orders'); pg.wait_for_selector('.adm-table tbody tr'); pg.locator('.adm-table tbody tr').first.click(); pg.wait_for_selector('.adm-dialog'); pg.wait_for_timeout(300); chk(f'{tag} admin modal de orden', pg.evaluate(OVER))
+        ctx.close()
+    b.close()
+srv.terminate()
+print(f'\n{total-fails}/{total} sin desbordamientos')
+sys.exit(1 if fails else 0)

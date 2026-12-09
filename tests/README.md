@@ -1,0 +1,18 @@
+# Pruebas de PixelCraft
+
+No son parte del sitio (Vercel las ignora): son tu red de seguridad antes de hacer `git push`.
+
+## Requisitos (una vez)
+- Node 22.5+ (usa `node:sqlite`, el mismo motor SQLite que Cloudflare D1)
+- Python 3 + Playwright: `pip install playwright && playwright install chromium`
+
+## Qué hace cada una
+| Archivo | Comprueba |
+|---|---|
+| `smoke_srv.mjs` | Validador del contenido editable, cupos y configuración (sin navegador): `node tests/smoke_srv.mjs` |
+| `e2e_ui.py` | Tema, header de 2 filas, drawer, cupos reales, chips, burbuja (arrastre, límites, tips), panel, carrito, editor de contenido |
+| `e2e_admin.py` | Humo del admin: órdenes, productos, calculadoras, canales, tablero, tablas-tarjeta en móvil |
+| `contrast_scan.py` | Contraste WCAG AA (4.5:1) de TODO el texto visible, en claro y oscuro, incluyendo estados hover |
+| `responsive_audit.py` | Cero desbordamientos en 5 tamaños de pantalla × 2 temas × todas las vistas, drawer, chat y modales |
+
+Se corren desde la raíz del proyecto: `python tests/e2e_ui.py`. Levantan su propio servidor local con una base SQLite en memoria (`devserver.mjs` + `d1mock.mjs`): no tocan tu Vercel, tu D1 ni tu Cloudflare.

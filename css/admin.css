@@ -84,7 +84,7 @@ body.adm {
 .adm-table td small, .adm-list small, .adm-task-title small { display: block; color: var(--soft); font-size: 0.78rem; }
 .adm-table td.clip { max-width: 240px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .clickable { cursor: pointer; }
-tr.clickable:hover, tr.clickable:focus-visible { background: color-mix(in srgb, var(--text) 5%, transparent); outline: none; }
+tr.clickable:hover, tr.clickable:focus-visible { background: var(--surface-2); outline: none; }  /* opaco: el contraste del texto es predecible */
 .mono { font-family: ui-monospace, Menlo, Consolas, monospace; font-size: 0.85rem; white-space: nowrap; }
 .adm-thumb { width: 44px; height: 44px; object-fit: cover; border-radius: 8px; border: 1px solid var(--line); display: grid; place-items: center; background: var(--black-2); font-size: 0.7rem; color: var(--soft); }
 .adm-row-actions { display: flex; gap: 8px; flex-wrap: wrap; justify-content: flex-end; }
@@ -105,7 +105,7 @@ tr.clickable:hover, tr.clickable:focus-visible { background: color-mix(in srgb, 
 .adm-list { list-style: none; margin: 12px 0 0; padding: 0; display: grid; gap: 8px; }
 .adm-list li { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 10px 12px; border: 1px solid var(--line); border-radius: 10px; }
 .adm-list li.off { opacity: 0.5; }
-.adm-list li.clickable:hover { background: color-mix(in srgb, var(--text) 5%, transparent); }
+.adm-list li.clickable:hover { background: var(--surface-2); }
 .adm-inline { display: grid; grid-template-columns: 1fr 1fr auto; gap: 8px; }
 
 /* ---------- Tablero ---------- */
