@@ -29,7 +29,13 @@ http.createServer(async (req, res) => {
   }
   let p = decodeURIComponent(url.pathname);
   if (p === '/admin') p = '/admin.html'; if (p === '/rastreo') p = '/rastreo.html'; if (p === '/') p = '/index.html';
-  if (p.startsWith('/img/')) { res.setHeader('Content-Type', 'image/png'); return res.end(PNG1); }
+  if (p.startsWith('/img/')) {
+    // x.png = PNG real de 1×1 (lo usan las pruebas del Estudio IA). El resto: SVG de colores por nombre, para ver collages y banners con "fotos".
+    if (p === '/img/x.png') { res.setHeader('Content-Type', 'image/png'); return res.end(PNG1); }
+    let h = 0; for (const ch of p) h = (h * 31 + ch.charCodeAt(0)) % 360;
+    res.setHeader('Content-Type', 'image/svg+xml');
+    return res.end(`<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="800" viewBox="0 0 1200 800"><defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="hsl(${h},70%,45%)"/><stop offset="1" stop-color="hsl(${(h + 60) % 360},70%,25%)"/></linearGradient></defs><rect width="1200" height="800" fill="url(#g)"/><text x="60" y="130" font-family="sans-serif" font-size="64" fill="rgba(255,255,255,.35)">${p.slice(5)}</text></svg>`);
+  }
   const file = join(ROOT, p);
   if (!existsSync(file) || !statSync(file).isFile()) { res.statusCode = 404; return res.end('not found'); }
   res.setHeader('Content-Type', MIME[extname(file)] || 'application/octet-stream');

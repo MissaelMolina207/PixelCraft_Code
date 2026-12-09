@@ -1,0 +1,69 @@
+/* css/seasons.css — Identidad gráfica de TEMPORADA. Se activa con <html data-season="…"> (lo pone js/content.js cuando hay una campaña activa).
+ *
+ * Cómo funciona (versión junior):
+ *   • Todo el sitio pinta con tokens (tokens.css). Una temporada SOLO redefine algunos tokens: el rojo de marca, el "acento" y las superficies.
+ *   • Cada color es light-dark(claro, oscuro): la temporada convive con el selector Claro/Oscuro/Sistema.
+ *   • `--on-red` es el color del texto SOBRE el color de marca. Casi siempre blanco, pero el dorado de Año Nuevo necesita texto oscuro.
+ *   • Cada paleta se verifica con el escáner de contraste WCAG (tests/contrast_scan.py recorre las 4 temporadas × claro/oscuro).
+ * Para añadir una temporada: copia un bloque, cambia el nombre, agrégalo a THEMES en lib/cms.js y ajusta colores hasta que el escáner pase. */
+
+/* ---------- Día de Muertos: cempasúchil / naranja ---------- */
+:root[data-season="muertos"] {
+  --bg:        light-dark(#fff7ed, #120905);
+  --bg-2:      light-dark(#ffffff, #0c0603);
+  --surface:   light-dark(#ffffff, #1c1008);
+  --surface-2: light-dark(#ffedd5, #27170b);
+  --muted:     light-dark(#57402e, #dccab8);
+  --line:      light-dark(rgba(124, 45, 18, 0.22), rgba(253, 186, 116, 0.18));
+  --hover:     light-dark(rgba(124, 45, 18, 0.07), rgba(253, 186, 116, 0.09));
+  --red: #c2410c; --red-hot: #fb923c; --red-hover: #9a3412; --red-dark: #431407;
+  --accent:    light-dark(#9a3412, #fdba74);
+}
+
+/* ---------- Halloween: oscuro / terror (morado + naranja) ---------- */
+:root[data-season="halloween"] {
+  --bg:        light-dark(#f5f0fa, #0b0610);
+  --bg-2:      light-dark(#ffffff, #070309);
+  --surface:   light-dark(#ffffff, #150c1d);
+  --surface-2: light-dark(#ede4f7, #1f1329);
+  --muted:     light-dark(#4b3f5c, #d3c6e2);
+  --line:      light-dark(rgba(76, 29, 149, 0.22), rgba(196, 181, 253, 0.16));
+  --hover:     light-dark(rgba(76, 29, 149, 0.07), rgba(196, 181, 253, 0.09));
+  --red: #6d28d9; --red-hot: #f97316; --red-hover: #5b21b6; --red-dark: #2e1065;
+  --accent:    light-dark(#6d28d9, #fb923c);
+}
+
+/* ---------- Navidad: nieve y dorados (rojo, verde bosque, oro) ---------- */
+:root[data-season="navidad"] {
+  --bg:        light-dark(#f2f8f4, #07130d);
+  --bg-2:      light-dark(#ffffff, #040d08);
+  --surface:   light-dark(#ffffff, #0e1f16);
+  --surface-2: light-dark(#e3f1e8, #15291d);
+  --muted:     light-dark(#3f5a49, #c9dccf);
+  --line:      light-dark(rgba(22, 101, 52, 0.24), rgba(252, 211, 77, 0.17));
+  --hover:     light-dark(rgba(22, 101, 52, 0.07), rgba(252, 211, 77, 0.09));
+  --red: #b91c1c; --red-hot: #fbbf24; --red-hover: #991b1b; --red-dark: #450a0a;
+  --accent:    light-dark(#166534, #fcd34d);
+}
+
+/* ---------- Año Nuevo: dorado y negro (texto OSCURO sobre el dorado) ---------- */
+:root[data-season="nuevo-ano"] {
+  --bg:        light-dark(#faf7ee, #0a0905);
+  --bg-2:      light-dark(#ffffff, #060503);
+  --surface:   light-dark(#ffffff, #14120a);
+  --surface-2: light-dark(#f3ecd6, #1e1b0e);
+  --muted:     light-dark(#5a5238, #ddd5b8);
+  --line:      light-dark(rgba(122, 90, 0, 0.24), rgba(252, 211, 77, 0.17));
+  --hover:     light-dark(rgba(122, 90, 0, 0.07), rgba(252, 211, 77, 0.09));
+  --red: #e0a81b; --red-hot: #ffd54a; --red-hover: #f0b92a; --red-dark: #3a2a05;
+  --on-red: #14110a;
+  --accent:    light-dark(#7a5a00, #fcd34d);
+}
+
+/* ---------- Barra de anuncio de la campaña (arriba de todo) ---------- */
+.announce-bar { display: flex; align-items: center; justify-content: center; gap: 12px; padding: 8px 44px 8px 16px; position: relative; background: var(--red); color: var(--on-red); font-size: 0.9rem; font-weight: 600; text-align: center; }
+.announce-bar[hidden] { display: none; }
+.announce-bar a { color: inherit; text-decoration: underline; text-underline-offset: 3px; }
+.announce-x { position: absolute; right: 6px; top: 50%; translate: 0 -50%; width: 32px; height: 32px; display: grid; place-items: center; border: 0; border-radius: 8px; background: transparent; color: inherit; cursor: pointer; }
+.announce-x:hover { background: color-mix(in srgb, var(--on-red) 18%, transparent); }
+.preview-ribbon { position: fixed; left: 12px; bottom: calc(12px + env(safe-area-inset-bottom, 0px)); z-index: 120; max-width: min(360px, calc(100vw - 100px)); padding: 8px 12px; border-radius: 10px; background: var(--text); color: var(--bg); font-size: 0.8rem; font-weight: 700; box-shadow: var(--shadow); }

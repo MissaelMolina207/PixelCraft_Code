@@ -24,7 +24,7 @@ const clamp = (v, lo, hi) => Math.min(Math.max(v, lo), Math.max(lo, hi));
 const reduceMotion = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
 const FOCUSABLE = 'a[href], button:not([disabled]), select, input, textarea, [tabindex]:not([tabindex="-1"])';
 
-const S = { x: 0, y: 0, user: false, start: null, moved: false, open: false, queue: [], last: '', shown: 0, timers: {}, messages: [], lastFocus: null };
+const S = { x: 0, y: 0, user: false, start: null, moved: false, open: false, queue: [], qSeason: [], seasonal: [], last: '', shown: 0, timers: {}, messages: [], lastFocus: null };
 let bubble, tip, panel, scrim;
 
 // ------------------------------------------------------------------ geometría
@@ -80,12 +80,14 @@ function snap() {
 const muted = () => { try { return Number(localStorage.getItem(MUTE_KEY) || 0) > Date.now(); } catch { return false; } };
 
 /** Bolsa mezclada: todos los mensajes salen una vez antes de repetirse. */
+const draw = (key, src) => { if (!S[key].length) S[key] = [...src].sort(() => Math.random() - 0.5); return S[key].pop() || ''; };
+
+/** Con una campaña activa, ~60 % de los avisos son del pack de la temporada (modo "mezclar"); en modo "solo temporada" son todos. */
 function nextMessage() {
-  if (!S.queue.length) {
-    S.queue = [...S.messages].sort(() => Math.random() - 0.5);
-    if (S.queue.length > 1 && S.queue.at(-1) === S.last) S.queue.unshift(S.queue.pop()); // no repetir el último al rellenar
-  }
-  return (S.last = S.queue.pop() || '');
+  const pickSeason = () => S.seasonal.length && (!S.messages.length || Math.random() < 0.6);
+  let m = pickSeason() ? draw('qSeason', S.seasonal) : draw('queue', S.messages);
+  if (m === S.last) m = pickSeason() ? draw('qSeason', S.seasonal) : draw('queue', S.messages);   // un reintento: no repetir el mismo dos veces seguidas
+  return (S.last = m);
 }
 
 function placeTip() {
@@ -108,7 +110,7 @@ function placeTip() {
 function hideTip() { clearTimeout(S.timers.hide); tip.hidden = true; }
 
 function showTip() {
-  if (S.open || S.start || document.hidden || muted() || !S.messages.length || document.body.classList.contains('no-scroll')) return scheduleTip();
+  if (S.open || S.start || document.hidden || muted() || !(S.messages.length || S.seasonal.length) || document.body.classList.contains('no-scroll')) return scheduleTip();
   $('#bubbleTipText').textContent = nextMessage();
   tip.hidden = false;
   placeTip();
@@ -193,8 +195,13 @@ const toggle = () => (S.open ? closePanel() : openStudio());
 export function setBubbleContent(content) {
   const b = content?.bubble;
   if (!b) return;
-  S.messages = [...b.tips, ...b.ads, ...b.recs, ...b.jokes].filter(Boolean);
-  S.queue = [];
+  const base = [...b.tips, ...b.ads, ...b.recs, ...b.jokes].filter(Boolean);
+  const pack = content.season?.ai;                       // "Personalidad estacional": frases y chistes de la campaña activa
+  const seasonal = pack ? [...pack.tips, ...pack.ads, ...pack.recs, ...pack.jokes].filter(Boolean) : [];
+  const only = pack?.mode === 'only' && seasonal.length > 0;
+  S.messages = only ? [] : base;
+  S.seasonal = seasonal;
+  S.queue = []; S.qSeason = [];
   const logo = $('#bubbleLogo');
   if (b.logo) {
     const img = document.createElement('img');

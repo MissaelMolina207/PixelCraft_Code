@@ -71,3 +71,21 @@ Backend: `api/generate.js` (un turno del chat) · `lib/prompts.js` (**aquí se e
 - **Vista expandida (inline):** clic en cualquier parte de la tarjeta o en «Ver detalles». Muestra precios, tolerancia (`tolerancia`), ficha técnica (`ficha`: una línea «Dato: valor») y comprar muestra / cotizar. Abajo: carrusel de relacionados (parecido por subcategoría/categoría/técnica + lo que buscaste + lo que ya viste, guardado SOLO en el navegador del cliente).
 - **Estudio IA:** «Rediseñar con el Estudio IA» (tarjeta y detalle) abre la burbuja con el producto como contexto: adjunta su foto (`img`, si tiene) y deja el concepto escrito. Evento `studio:open` → `js/float.js` → `studio:seed` → `js/studio.js`.
 - **Pruebas:** `tests/e2e_catalog.py`.
+
+## Proveedores B2B y calculadoras
+
+- **/admin → Proveedores:** ficha del proveedor mayorista (contacto, entrega, pedido mínimo) + su catálogo de insumos: SKU, unidad y costo base. Se guarda el costo anterior para mostrar ▲/▼.
+- **Importar CSV:** `SKU, Nombre, Unidad, Costo [, Categoría]` (coma, `;` o tabulador). **Todo o nada**: si una línea falla no se importa nada. Un SKU existente se actualiza.
+- **Conexión con las Calculadoras:** en `/admin → Calculadoras`, cada costo clave (prenda, revelado, tinta, filamento) se puede **vincular** a un insumo: queda en solo lectura con el costo VIGENTE del proveedor. Si el proveedor sube el precio, la calculadora lo ve sin reconfigurar. Aviso ⚠ si la unidad del insumo no coincide con la del campo. Al guardar una cotización, la ficha interna guarda una foto de los insumos usados.
+- Tablas: `suppliers`, `supplier_items` (se crean con «Inicializar base de datos»; es seguro repetirlo). Código: `lib/admin/suppliers.js`, `js/admin/suppliers.js`.
+
+## Bloques CMS, temporadas y humor estacional
+
+- **Bloques (`/admin → Bloques`):** se insertan entre «Taller de verdad…» y «Cuatro pasos…», en el orden de la lista. Tres tipos: **carrusel** de productos destacados (ancho completo, de 5 en 5, mismas tarjetas del catálogo), **collage** (CSS Grid, hasta 12 teselas con tamaños 1×1, 2×1, 1×2, 2×2) y **banner**. Todo editable; las imágenes son rutas `img/…` (súbelas a tu repositorio) o enlaces `https://`. Código: `lib/cms.js`, `js/blocks.js`, `css/blocks.css`.
+- **Temporadas (`/admin → Temporadas`):** cada campaña define tema (Día de Muertos, Halloween, Navidad, Año Nuevo, estándar), modo **Automática** (por fechas, con «repetir cada año»), **Encendida** o **Apagada**, barra de anuncio, cupos propios, etiquetas de urgencia y un pack de frases de IA. Si dos coinciden, gana la primera de la lista. Vienen 4 plantillas APAGADAS.
+- **Identidad gráfica:** `css/seasons.css` redefine tokens bajo `<html data-season="…">`. Para una temporada nueva: copia un bloque, agrégala a `THEMES` en `lib/cms-core.js` y ajusta colores hasta que `tests/contrast_scan.py` pase.
+- **Cupos de campaña:** si la campaña define un total, la barra global muestra su etiqueta («Cupos para entregas antes de Halloween: 4 de 15») y descuenta con las órdenes REALES en el taller.
+- **Bloques de temporada:** un bloque ligado a una campaña solo aparece mientras esa campaña está activa.
+- **Vista previa:** el botón «Vista previa» abre `index.html?preview=<id>` y solo funciona con tu sesión de admin (nunca se cachea ni se publica).
+- **IA estacional:** la burbuja mezcla (≈60 %) o usa solo las frases de la campaña activa.
+- La fecha «de hoy» se calcula en hora de México (`America/Mexico_City`), no en UTC.

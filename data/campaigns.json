@@ -1,0 +1,46 @@
+[
+  {
+    "id": "halloween", "name": "Halloween", "theme": "halloween", "mode": "off", "yearly": true, "start": "2026-10-15", "end": "2026-10-31",
+    "announce": { "text": "🎃 Colección limitada de terror: playeras, tazas y llaveros que dan miedo (del bueno).", "href": "#catalogo" },
+    "capacity": { "label": "Cupos para entregas antes de Halloween", "total": 15 },
+    "urgency": ["Edición Limitada", "Entregas pre-Halloween"],
+    "ai": { "mode": "mix",
+      "tips": ["Tip de temporada: sube una foto de tu mascota y la disfrazamos de monstruo en la playera.", "Tip: para Halloween, fondos oscuros hacen que los colores neón resalten mucho más en serigrafía."],
+      "ads": ["Colección Limitada de Terror: cuando se acaban los cupos, se acaban. Los fantasmas no esperan.", "Entregas antes de Halloween: pide con tiempo, el taller no hace magia negra."],
+      "recs": ["¿Fiesta de disfraces? Playeras iguales para todo el grupo: terror coordinado.", "Para regalar: taza con un fantasma y tu chiste interno. Aterrador de lo personal."],
+      "jokes": ["Soy una IA y hoy me da miedo… que se te pase la fecha de entrega.", "Mi nivel de terror favorito: «ya casi está» dicho por un proveedor.", "WhatsApp está en modo fantasma: lo ves en línea y nunca te contesta. Yo sí aparezco.", "Dicen que los fantasmas asustan; yo prefiero asustar con tu cotización… de lo barata que sale."] }
+  },
+  {
+    "id": "muertos", "name": "Día de Muertos", "theme": "muertos", "mode": "off", "yearly": true, "start": "2026-10-20", "end": "2026-11-02",
+    "announce": { "text": "🌼 Edición Día de Muertos: ofrendas, tazas y playeras personalizadas. Entregas antes del 2 de noviembre.", "href": "#catalogo" },
+    "capacity": { "label": "Cupos para entregas antes del 2 de noviembre", "total": 15 },
+    "urgency": ["Edición Limitada", "Entregas pre-2 de noviembre"],
+    "ai": { "mode": "mix",
+      "tips": ["Tip de temporada: una calavera catrina en 2 tintas se ve espectacular en playera negra.", "Tip: cempasúchil naranja sobre fondo oscuro es la combinación que más resalta."],
+      "ads": ["Edición Día de Muertos: cupos limitados para entregar a tiempo para la ofrenda.", "Pide tu taza o playera de Día de Muertos con tiempo: la ofrenda no se pospone."],
+      "recs": ["¿Ofrenda corporativa? Llaveros y tazas con el logo de la empresa en versión calavera.", "Para regalar: una taza con el nombre del festejado en tipografía de papel picado."],
+      "jokes": ["Si no pides a tiempo, tu pedido llegará como las ánimas: un año después.", "La Catrina me pidió descuento. Le dije que a mayoreo sí.", "El pan de muerto no cabe en la playera, pero el diseño sí."] }
+  },
+  {
+    "id": "navidad", "name": "Navidad", "theme": "navidad", "mode": "off", "yearly": true, "start": "2026-12-01", "end": "2026-12-23",
+    "announce": { "text": "🎄 Regalos navideños personalizados. Entregas pre-Navidad: asegura tu cupo.", "href": "#catalogo" },
+    "capacity": { "label": "Cupos para entregas antes de Navidad", "total": 20 },
+    "urgency": ["Regalos Personalizados", "Entregas pre-Navidad"],
+    "ai": { "mode": "mix",
+      "tips": ["Tip de temporada: un regalo con el nombre de la persona vale más que uno caro y genérico.", "Tip: para regalos en volumen (oficina, familia) pide muestra desde 1 pieza antes de producir."],
+      "ads": ["Regalos Navideños Personalizados: cupos limitados para entregar antes del 24.", "Entregas pre-Navidad: cuando se llena el taller, Santa tampoco llega."],
+      "recs": ["¿Intercambio? Tazas con chiste interno: barato, personal y no se repite.", "Para la familia: playeras iguales con el año y el nombre de la reunión."],
+      "jokes": ["Comparado con Santa Claus: yo no entrego en una noche, pero tampoco necesito renos.", "Santa tiene lista de niños buenos; yo, lista de pedidos pagados. Ambos somos muy estrictos.", "Mi trineo es la paquetería: llega cuando llega, pero con guía de rastreo.", "Pedir regalos el 23 es como escribirle a Santa el 24: valiente, pero poco realista."] }
+  },
+  {
+    "id": "nuevo-ano", "name": "Año Nuevo", "theme": "nuevo-ano", "mode": "off", "yearly": true, "start": "2026-12-26", "end": "2027-01-06",
+    "announce": { "text": "✨ Estrena año con merch nuevo: tarjetas, playeras y letreros para tu marca.", "href": "#catalogo" },
+    "capacity": { "label": "Cupos para producir en enero", "total": 20 },
+    "urgency": ["Preventa Enero", "Cupos limitados"],
+    "ai": { "mode": "mix",
+      "tips": ["Tip de temporada: enero es buen momento para renovar tarjetas y uniformes de tu equipo.", "Tip: si tu propósito es «verme más profesional», empieza por una playera bien impresa."],
+      "ads": ["Preventa de enero: aparta tu cupo de producción antes de que se llene el taller.", "Año nuevo, marca nueva: revisión de archivo gratis."],
+      "recs": ["¿Renovando imagen? Cambia el logo, pero no la calidad: pide muestra desde 1 pieza.", "Para el equipo: uniformes con el nombre de cada quien, sin errores de dedo."],
+      "jokes": ["Mi propósito de año nuevo: seguir sin pedir vacaciones. El de WhatsApp: contestar más rápido.", "Dicen que año nuevo, vida nueva. Yo prefiero: año nuevo, mockup nuevo.", "Los propósitos duran hasta el 15 de enero; las playeras bien impresas, años."] }
+  }
+]

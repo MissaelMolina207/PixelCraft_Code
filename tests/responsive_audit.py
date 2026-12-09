@@ -33,6 +33,25 @@ with sync_playwright() as p:
       await j('orders',{m:'POST',b:{customer_name:'Comprador ML',title:'3 playeras',channel:'Mercado Libre',ext_ref:'ML-2000111222333',price:867,cost:450,fee:100}});
       await j('employees',{m:'POST',b:{name:'Ana Pérez',area:'Serigrafía'}});
       for (let i=1;i<=12;i++) await j('products',{m:'POST',b:{name:'Diseño extra '+i+' con un nombre larguísimo para forzar desbordes y recortes en la tarjeta',price:100+i,cat:'promo',categoria:'promocionales',subcategoria:'cristaleria-tazas',tag:'TAZA',tech:i%2?['sublimacion']:['laser','vinil','dtf'],pmayoreo:70,minmay:12,specs:'Taza cerámica 11 oz con impresión a todo color y acabado brillante.',tolerancia:'±0.5 mm',ficha:'Material: Cerámica esmaltada de alta resistencia\\nCapacidad: 11 oz\\nNota libre muy larga que debe ajustarse sin desbordar el contenedor',img:i===1?'img/x.png':''}}); }""", H)
+
+    # ---- datos del módulo B2B y del CMS (para escanear sus vistas con contenido real) ----
+    api = c0.request; HH = {'X-Requested-With': 'pc-admin'}
+    sup = api.post(B+'/api/admin?r=suppliers', data={'name':'Textiles del Bajío con un nombre larguísimo para forzar desbordes y recortes en la tarjeta del proveedor','contact':'Laura Méndez','phone':'4771234567','email':'ventas@textiles.mx','lead_days':5,'min_order':2000,'notes':'Pago a 15 días. Descuento por volumen desde 100 piezas, con entrega en sucursal.'}, headers=HH).json()['id']
+    for sku,name,unit,cost,cat in [('CAM-NEG-M','Camiseta negra cuello redondo M','pza',58.5,'textil'),('TINTA-BL','Tinta plastisol blanca','kg',185.5,'tintas'),('PANT-ALU','Pantalla de aluminio 40x50','pantalla',250,'herramienta')]:
+        api.post(B+'/api/admin?r=supplier-items&supplier='+sup, data={'sku':sku,'name':name,'unit':unit,'cost':cost,'category':cat}, headers=HH)
+    api.post(B+'/api/admin?r=supplier-items&supplier='+sup+'&import=1', data={'csv':'CAM-NEG-M,Camiseta negra cuello redondo M,pza,64,textil'}, headers=HH)   # sube el precio: se ve ▲
+    its = {i['sku']: i['id'] for i in api.get(B+'/api/admin?r=supplier-items&all=1', headers=HH).json()['items']}
+    api.put(B+'/api/admin?r=settings&key=calc_links', data={'value': {'screen.garmentCost': its['CAM-NEG-M'], 'screen.printCost': its['TINTA-BL']}}, headers=HH)   # uno correcto y uno con ⚠ de unidad
+    for i in range(1,9): api.post(B+'/api/admin?r=products', data={'name':f'Colección terror {i}','price':120+i,'cat':'promo','categoria':'promocionales','subcategoria':'cristaleria-tazas','tag':'TAZA','tech':['sublimacion'],'img':f'img/terror-{i}.jpg'}, headers=HH)
+    api.put(B+'/api/admin?r=settings&key=blocks', data={'value':[
+      {'id':'terror','type':'carousel','title':'Colección Limitada de Terror','lead':'Solo mientras dure Halloween','tag':'Edición Limitada','products':[f'coleccion-terror-{i}' for i in range(1,9)]},
+      {'id':'entregados','type':'collage','title':'Trabajos entregados','lead':'Lo que ya salió del taller','tiles':[{'image':'img/entrega-1.jpg','title':'Uniformes Taquería','text':'120 piezas','span':'2x2','badge':'Entregado'},{'image':'img/entrega-2.jpg','title':'Tazas boda','span':'1x1'},{'image':'img/entrega-3.jpg','title':'Letrero 3D','span':'1x2','href':'#catalogo'},{'image':'img/entrega-4.jpg','title':'Stickers','span':'2x1'}]},
+      {'id':'promo','type':'banner','tag':'Entregas pre-Halloween','banner':{'image':'img/banner-terror.jpg','title':'Terror coordinado para todo el grupo','text':'Playeras iguales con tu diseño. Cupos limitados.','cta':'Cotizar ahora','href':'#contacto','align':'left'}}]}, headers=HH)
+    def campaign_on(cid):
+        cs = api.get(B+'/api/admin?r=settings&key=campaigns', headers=HH).json()['value']
+        for c in cs: c['mode'] = 'on' if c['id'] == cid else 'off'
+        api.put(B+'/api/admin?r=settings&key=campaigns', data={'value': cs}, headers=HH)
+    campaign_on('halloween')
     caps='{"engine":"cloudflare","ready":true,"refs":true,"llm":true,"hd":false}'
     for scheme in ['light','dark']:
       for name,w,h in VPS:
@@ -43,6 +62,7 @@ with sync_playwright() as p:
         pg.click('#chips [data-sector="publicidad"]'); pg.wait_for_timeout(500)
         chk(f'{tag} tienda (chips con subcategorías)', pg.evaluate(OVER))
         pg.click('#chips [data-sector="all"]'); pg.wait_for_timeout(400); chk(f'{tag} filas de carruseles', pg.evaluate(OVER))
+        pg.wait_for_selector('.cms-block'); chk(f'{tag} bloques CMS (carrusel ancho completo, collage, banner) + anuncio de temporada', pg.evaluate(OVER))
         pg.add_style_tag(content='html{scroll-behavior:auto !important}'); pg.locator('[data-detail-id="llavero-3d"]').scroll_into_view_if_needed(); pg.locator('[data-detail-id="llavero-3d"]').click(); pg.wait_for_timeout(900); chk(f'{tag} vista expandida + relacionados', pg.evaluate(OVER)); pg.keyboard.press('Escape'); pg.wait_for_timeout(500)
         if w<900:
             pg.click('#burger'); pg.wait_for_timeout(450); chk(f'{tag} drawer abierto', pg.evaluate(OVER)); pg.click('#drawerClose'); pg.wait_for_timeout(300)
@@ -52,8 +72,16 @@ with sync_playwright() as p:
         pg.goto(B+'/index.html#ayuda'); pg.wait_for_selector('.help-tab'); chk(f'{tag} ayuda', pg.evaluate(OVER))
         pg.goto(B+'/admin.html'); chk(f'{tag} admin login', pg.evaluate(OVER))
         pg.fill('#pw','taller-seguro-2026'); pg.click('#loginBtn'); pg.wait_for_selector('#app:not([hidden])')
-        for view in ['panel','orders','board','calc','channels','site','team','products']:
+        for view in ['panel','orders','board','calc','channels','suppliers','blocks','seasons','site','team','products']:
             pg.goto(B+f'/admin.html#{view}'); pg.wait_for_timeout(600); chk(f'{tag} admin/{view}', pg.evaluate(OVER))
+            if view == 'suppliers':
+                pg.locator('.adm-sup-card').first.click(); pg.wait_for_selector('.adm-table tbody tr'); chk(f'{tag} admin/proveedor (catálogo)', pg.evaluate(OVER))
+                pg.click('text=+ Insumo'); pg.wait_for_selector('.adm-dialog'); chk(f'{tag} modal de insumo', pg.evaluate(OVER)); pg.keyboard.press('Escape')
+                pg.click('text=Editar ficha'); pg.wait_for_selector('.adm-dialog'); chk(f'{tag} modal de proveedor', pg.evaluate(OVER)); pg.keyboard.press('Escape')
+            if view == 'blocks':
+                pg.locator('.adm-block').nth(1).locator('text=Editar').click(); pg.wait_for_selector('.adm-dialog'); chk(f'{tag} editor de collage', pg.evaluate(OVER)); pg.keyboard.press('Escape')
+            if view == 'seasons':
+                pg.locator('.adm-block').first.locator('text=Editar').click(); pg.wait_for_selector('.adm-dialog'); chk(f'{tag} editor de campaña', pg.evaluate(OVER)); pg.keyboard.press('Escape')
         pg.goto(B+'/admin.html#orders'); pg.wait_for_selector('.adm-table tbody tr'); pg.locator('.adm-table tbody tr').first.click(); pg.wait_for_selector('.adm-dialog'); pg.wait_for_timeout(300); chk(f'{tag} admin modal de orden', pg.evaluate(OVER))
         ctx.close()
     b.close()

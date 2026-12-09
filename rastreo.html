@@ -7,8 +7,9 @@
     <meta name="description" content="Consulta en qué etapa va tu pedido de PixelCraft con tu folio.">
     <meta name="robots" content="noindex">
     <meta name="color-scheme" content="light dark">
-    <script>try{var t=localStorage.getItem('pc-theme');if(t==='light'||t==='dark')document.documentElement.dataset.theme=t}catch(e){}</script>
+    <script>try{var d=document.documentElement,t=localStorage.getItem('pc-theme'),s=localStorage.getItem('pc-season');if(t==='light'||t==='dark')d.dataset.theme=t;if(/^[a-z-]{3,12}$/.test(s||''))d.dataset.season=s}catch(e){}</script>
     <link rel="stylesheet" href="css/tokens.css">
+    <link rel="stylesheet" href="css/seasons.css">
     <link rel="stylesheet" href="css/base.css">
     <link rel="stylesheet" href="css/components.css">
     <link rel="stylesheet" href="css/header.css">

@@ -7,18 +7,21 @@
     <meta name="description" content="Impresión 3D, serigrafía y letreros en volumen. Diseña con IA, ve el mockup y cotiza en minutos.">
     <meta name="color-scheme" content="light dark">
     <!-- Aplica el tema guardado ANTES de pintar (evita el parpadeo claro→oscuro). Lógica completa en js/theme.js -->
-    <script>try{var t=localStorage.getItem('pc-theme');if(t==='light'||t==='dark')document.documentElement.dataset.theme=t}catch(e){}</script>
+    <script>try{var d=document.documentElement,t=localStorage.getItem('pc-theme'),s=localStorage.getItem('pc-season');if(t==='light'||t==='dark')d.dataset.theme=t;if(/^[a-z-]{3,12}$/.test(s||''))d.dataset.season=s}catch(e){}</script>
     <link rel="stylesheet" href="css/tokens.css">
+    <link rel="stylesheet" href="css/seasons.css">
     <link rel="stylesheet" href="css/base.css">
     <link rel="stylesheet" href="css/components.css">
     <link rel="stylesheet" href="css/header.css">
     <link rel="stylesheet" href="css/sections.css">
+    <link rel="stylesheet" href="css/blocks.css">
     <link rel="stylesheet" href="css/studio-chat.css">
     <link rel="stylesheet" href="css/float.css">
     <link rel="stylesheet" href="css/help.css">
     <link rel="stylesheet" href="css/responsive.css">
 </head>
 <body>
+    <div id="announce"></div>
     <a class="skip-link" href="#main">Saltar al contenido</a>
 
     <!-- ============ HEADER: 2 filas. Fila 1 = logo + búsqueda + herramientas. Fila 2 = navegación. ============ -->
@@ -215,6 +218,9 @@
                 <div class="value-grid" id="valueGrid"></div>
             </div>
         </section>
+
+        <!-- ============ BLOQUES CMS (carruseles, collage, banners): /admin → Bloques ============ -->
+        <div id="blocks"></div>
 
         <!-- ============ PROCESO (editable en /admin → Sitio) ============ -->
         <section id="proceso" class="process-section">

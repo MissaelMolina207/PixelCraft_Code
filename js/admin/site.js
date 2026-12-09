@@ -74,13 +74,13 @@ export async function renderSite(root) {
 
   const valueTitle = el('input', { type: 'text', maxlength: '80', value: c.value.title });
   const valueLead = el('input', { type: 'text', maxlength: '200', value: c.value.lead });
-  const valueItems = repeater({ items: c.value.items, min: 1, max: 6, addLabel: '+ Tarjeta', blank: { icon: 'star', title: '', text: '' },
-    fields: [{ key: 'icon', label: 'Icono', kind: 'icon' }, { key: 'title', label: 'Título', kind: 'text', max: 60 }, { key: 'text', label: 'Texto', kind: 'area', max: 300, cls: 'span2' }] });
+  const valueItems = repeater({ items: c.value.items, min: 1, max: 6, addLabel: '+ Tarjeta', blank: { icon: 'star', title: '', stat: '', text: '' },
+    fields: [{ key: 'icon', label: 'Icono', kind: 'icon' }, { key: 'title', label: 'Título', kind: 'text', max: 60 }, { key: 'stat', label: 'Dato destacado (ej. 24 h, 1 pza)', kind: 'text', max: 14 }, { key: 'text', label: 'Texto', kind: 'area', max: 300, cls: 'span2' }] });
 
   const procTitle = el('input', { type: 'text', maxlength: '80', value: c.process.title });
   const procLead = el('input', { type: 'text', maxlength: '200', value: c.process.lead });
-  const steps = repeater({ items: c.process.steps, min: 1, max: 6, addLabel: '+ Paso', blank: { icon: 'check', title: '', text: '' },
-    fields: [{ key: 'icon', label: 'Icono', kind: 'icon' }, { key: 'title', label: 'Título', kind: 'text', max: 60 }, { key: 'text', label: 'Texto', kind: 'area', max: 300, cls: 'span2' }] });
+  const steps = repeater({ items: c.process.steps, min: 1, max: 6, addLabel: '+ Paso', blank: { icon: 'check', title: '', badge: '', text: '' },
+    fields: [{ key: 'icon', label: 'Icono', kind: 'icon' }, { key: 'title', label: 'Título', kind: 'text', max: 60 }, { key: 'badge', label: 'Etiqueta (ej. Día 1)', kind: 'text', max: 16 }, { key: 'text', label: 'Texto', kind: 'area', max: 300, cls: 'span2' }] });
 
   const rowTitles = el('textarea', { rows: 4, value: (c.catalog?.rows || []).join('\n'), placeholder: 'Un título por línea\nDiseños 3D Propios\nNuevos Textiles' });
   const logo = el('input', { type: 'text', maxlength: '200', value: c.bubble.logo, placeholder: 'img/logo.png  ó  https://…' });

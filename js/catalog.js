@@ -131,11 +131,11 @@ const priceLine = p => hasWholesale(p)
   ? `<div class="price-line"><span><b>${fmt(p.price)}</b> <small>(1 pza)</small></span><span class="sep" aria-hidden="true">|</span><span class="pw"><b>${fmt(p.pmayoreo)}</b> <small>(mayoreo ${p.minmay}+)</small></span><span class="save">-${discount(p)}%</span></div>`
   : `<div class="price-line"><span><b>${fmt(p.price)}</b> <small>${esc(p.unit) || 'pieza'}</small></span></div>`;
 
-const media = p => `<div class="card-gallery">${p.img ? `<img src="${esc(p.img)}" alt="${esc(p.name)}" loading="lazy">` : `<div class="thumb" aria-hidden="true">${esc(p.tag) || '📦'}</div>`}${(p.tech || []).length ? `<div class="tech-badges">${techBadges(p)}</div>` : ''}</div>`;
+const media = (p, tag = '') => `<div class="card-gallery">${p.img ? `<img src="${esc(p.img)}" alt="${esc(p.name)}" loading="lazy">` : `<div class="thumb" aria-hidden="true">${esc(p.tag) || '📦'}</div>`}${(p.tech || []).length ? `<div class="tech-badges">${techBadges(p)}</div>` : ''}${tag ? `<span class="urgency-badge">${esc(tag)}</span>` : ''}</div>`;
 
-const card = p => `
+const card = (p, tag = '') => `
   <article class="card pro-card" role="listitem" data-id="${esc(p.id)}" data-open="false">
-    ${media(p)}
+    ${media(p, tag)}
     <h3>${esc(p.name)}</h3>
     ${p.specs ? `<p class="specs">${esc(p.specs)}</p>` : ''}
     ${priceLine(p)}
@@ -161,6 +161,18 @@ const rowHtml = (items, i) => {
     <div class="detail" id="detail-${i}" hidden></div>
   </section>`;
 };
+
+/** Fila de un bloque CMS (carrusel de productos destacados). Misma estructura que las del catálogo → mismo comportamiento. `tag` = etiqueta de micro-urgencia en cada tarjeta. */
+export const blockRowHtml = (items, key, title, tag = '') => `
+  <section class="cat-row" data-row="${esc(key)}" aria-labelledby="rowt-${esc(key)}">
+    <div class="cat-row-head"><h3 id="rowt-${esc(key)}">${esc(title)}</h3></div>
+    <div class="row-wrap">
+      ${arrow('prev', `Anteriores: ${title}`)}
+      <div class="row-track" role="list" aria-label="${esc(title)}">${items.map(p => card(p, tag)).join('')}</div>
+      ${arrow('next', `Siguientes: ${title}`)}
+    </div>
+    <div class="detail" hidden></div>
+  </section>`;
 
 /** Título de la fila i: con filtros activos, el nombre del filtro; si no, los títulos que editas en /admin → Sitio. */
 function rowTitle(i) {
@@ -191,7 +203,8 @@ function updateArrows(wrap) {
   next.hidden = max <= 2 || track.scrollLeft >= max - 2;
 }
 const ro = new ResizeObserver(entries => entries.forEach(en => updateArrows(en.target.closest('.row-wrap'))));
-const observeTracks = root => root.querySelectorAll('.row-track').forEach(t => { ro.observe(t); updateArrows(t.closest('.row-wrap')); });
+export const unobserveTracks = root => root.querySelectorAll('.row-track').forEach(t => ro.unobserve(t));
+export const observeTracks = root => root.querySelectorAll('.row-track').forEach(t => { ro.observe(t); updateArrows(t.closest('.row-wrap')); });
 
 function scrollRow(btn) {
   const track = btn.closest('.row-wrap').querySelector('.row-track');
@@ -202,8 +215,8 @@ function scrollRow(btn) {
 function renderRows() {
   const rows = $('#rows');
   if (!rows) return;
-  open = null;
-  ro.disconnect();
+  if (open && rows.contains(open.row)) open = null;
+  rows.querySelectorAll('.row-track').forEach(t => ro.unobserve(t));   // solo las pistas de ESTE contenedor (los bloques CMS tienen las suyas)
   const list = visibleProducts();
   if (!list.length) {
     rows.innerHTML = '<p class="spec-empty" style="text-align:center;padding:20px">No encontramos productos con esos filtros. Escríbenos y lo fabricamos a la medida.</p>';
@@ -240,6 +253,7 @@ const rememberQuery = q => { q = q.trim().toLowerCase(); if (q.length >= 3) lsSe
 
 // ---- Vista expandida inline ----
 let open = null;   // { id, row, trigger }
+let escBound = false;
 
 function detailHtml(p) {
   const lines = (p.ficha || '').split('\n').filter(Boolean).map(l => {
@@ -318,6 +332,42 @@ function redesign(id) {
   } }));
 }
 
+/**
+ * Delegación de eventos para un contenedor de filas (el catálogo `#rows` y los bloques CMS `#blocks`).
+ * Un solo listener por contenedor: sirve para tarjetas que se vuelven a crear en cada render.
+ */
+export function bindRows(rows) {
+  if (!rows || rows.dataset.bound) return;
+  rows.dataset.bound = '1';
+  // El scroll NO burbujea: se escucha en fase de captura para actualizar las flechas de CUALQUIER pista (filas y relacionados).
+  rows.addEventListener('scroll', e => { if (e.target.classList?.contains('row-track')) updateArrows(e.target.closest('.row-wrap')); }, { capture: true, passive: true });
+  rows.addEventListener('click', e => {
+    const t = e.target;
+    const nav = t.closest('.cat-nav-btn');
+    if (nav) return scrollRow(nav);
+    const add = t.closest('[data-add]');
+    if (add) {   // Solo viaja el id: el servidor recalcula el precio al cobrar.
+      const p = store.products.find(x => x.id === add.dataset.add);
+      if (p) { addItem({ id: p.id, name: p.name, price: p.price, img: p.img || '' }); openCart(); }
+      return;
+    }
+    const ai = t.closest('[data-ai-id]');
+    if (ai) return redesign(ai.dataset.aiId);
+    if (t.closest('[data-detail-close]')) return closeDetail();
+    const btn = t.closest('[data-detail-id]');
+    const cardEl = t.closest('.pro-card');
+    if (btn || (cardEl && !t.closest('a, button'))) {         // clic en el botón O en cualquier parte "muerta" de la tarjeta
+      const id = (btn || cardEl.querySelector('[data-detail-id]')).dataset.detailId;
+      const trigger = btn || cardEl.querySelector('[data-detail-id]');
+      const row = (btn || cardEl).closest('.cat-row');
+      const inRelated = !!(btn || cardEl).closest('.detail');
+      if (!inRelated && open && open.id === id && open.row === row) closeDetail();   // segundo clic = cerrar
+      else openDetail(id, row, trigger);
+    }
+  });
+  if (!escBound) { escBound = true; document.addEventListener('keydown', e => { if (e.key === 'Escape' && open && !document.body.classList.contains('no-scroll')) closeDetail(); }); }
+}
+
 // ---------------------------------------------------------------- arranque
 export function initCatalog() {
   renderChips();
@@ -347,36 +397,7 @@ export function initCatalog() {
     $('#chipsNext')?.addEventListener('click', () => box.scrollBy({ left: box.clientWidth * 0.7, behavior: 'smooth' }));
   }
 
-  const rows = $('#rows');
-  if (rows) {
-    // El scroll NO burbujea: se escucha en fase de captura para actualizar las flechas de CUALQUIER pista (filas y relacionados).
-    rows.addEventListener('scroll', e => { if (e.target.classList?.contains('row-track')) updateArrows(e.target.closest('.row-wrap')); }, { capture: true, passive: true });
-    rows.addEventListener('click', e => {
-      const t = e.target;
-      const nav = t.closest('.cat-nav-btn');
-      if (nav) return scrollRow(nav);
-      const add = t.closest('[data-add]');
-      if (add) {   // Solo viaja el id: el servidor recalcula el precio al cobrar.
-        const p = store.products.find(x => x.id === add.dataset.add);
-        if (p) { addItem({ id: p.id, name: p.name, price: p.price, img: p.img || '' }); openCart(); }
-        return;
-      }
-      const ai = t.closest('[data-ai-id]');
-      if (ai) return redesign(ai.dataset.aiId);
-      if (t.closest('[data-detail-close]')) return closeDetail();
-      const btn = t.closest('[data-detail-id]');
-      const cardEl = t.closest('.pro-card');
-      if (btn || (cardEl && !t.closest('a, button'))) {         // clic en el botón O en cualquier parte "muerta" de la tarjeta
-        const id = (btn || cardEl.querySelector('[data-detail-id]')).dataset.detailId;
-        const trigger = btn || cardEl.querySelector('[data-detail-id]');
-        const row = (btn || cardEl).closest('.cat-row');
-        const inRelated = !!(btn || cardEl).closest('.detail');
-        if (!inRelated && open && open.id === id && open.row === row) closeDetail();   // segundo clic = cerrar
-        else openDetail(id, row, trigger);
-      }
-    });
-    document.addEventListener('keydown', e => { if (e.key === 'Escape' && open && !document.body.classList.contains('no-scroll')) closeDetail(); });
-  }
+  bindRows($('#rows'));
   // Los títulos de las filas pueden llegar después (red): se actualizan sin repintar las tarjetas
   document.addEventListener('content:ready', () => document.querySelectorAll('.cat-row').forEach((r, i) => { r.querySelector('.cat-row-head h3').textContent = rowTitle(i); }));
 
