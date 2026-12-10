@@ -7,8 +7,39 @@ const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': 
 /** Solo imágenes conocidas: miniatura del Estudio (data URL), rutas del sitio o https. */
 const safeImg = s => (/^(data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+|img\/[\w.\-\/]+|https:\/\/[^\s"'<>]+)$/.test(s || '') ? s : '');
 
+const CART_KEY = 'pc-cart';
 let lastFocus = null;
 const isOpen = () => $('#cart').classList.contains('open');
+
+/** El carrito sobrevive a recargar o cerrar la pestaña: es lo que el cliente quiere comprar después. */
+function loadCart() {
+  try {
+    const raw = JSON.parse(localStorage.getItem(CART_KEY) || '[]');
+    if (!Array.isArray(raw)) return;
+    store.cart = raw.filter(i => i && typeof i.id === 'string' && i.id && typeof i.name === 'string' && Number.isFinite(+i.price))
+      .slice(0, 40)
+      .map(i => {
+        const live = store.products.find(p => p.id === i.id);
+        return {
+          id: i.id,
+          name: (live?.name || i.name).slice(0, 200),
+          price: live ? +live.price : +i.price,
+          img: live?.img || (typeof i.img === 'string' && !i.img.startsWith('data:') ? i.img : '')
+        };
+      });
+  } catch { /* sin storage o JSON roto: el carrito arranca vacío */ }
+}
+
+function saveCart() {
+  const slim = store.cart.map(i => ({ id: i.id, name: i.name, price: i.price, img: (i.img || '').startsWith('data:') ? '' : (i.img || '') }));
+  try { localStorage.setItem(CART_KEY, JSON.stringify(slim)); } catch { /* modo privado: dura solo esta visita */ }
+}
+
+function changed() {
+  saveCart();
+  draw();
+  document.dispatchEvent(new CustomEvent('cart:change'));
+}
 
 function setOpen(open) {
   const cart = $('#cart'), scrim = $('#cartScrim'), btn = $('#cartBtn');
@@ -30,7 +61,11 @@ function setOpen(open) {
   }
 }
 
-export function addItem(item) { store.cart.push(item); draw(); toast('Agregado: ' + item.name); }
+export function addItem(item) {
+  store.cart.push({ id: item.id, name: item.name, price: item.price, img: item.img || '' });
+  changed();
+  toast('Agregado: ' + item.name);
+}
 export const openCart = () => setOpen(true);
 
 function draw() {
@@ -43,6 +78,7 @@ function draw() {
 }
 
 export function initCart() {
+  loadCart();
   draw();
   const btn = $('#cartBtn');
   btn.setAttribute('aria-expanded', 'false');
@@ -51,7 +87,7 @@ export function initCart() {
   $('#closeCart').onclick = () => setOpen(false);
   $('#cartScrim').addEventListener('click', () => setOpen(false));
   document.addEventListener('keydown', e => { if (e.key === 'Escape' && isOpen()) setOpen(false); });
-  $('#items').onclick = e => { const b = e.target.closest('[data-rm]'); if (b) { store.cart.splice(+b.dataset.rm, 1); draw(); } };
+  $('#items').onclick = e => { const b = e.target.closest('[data-rm]'); if (b) { store.cart.splice(+b.dataset.rm, 1); changed(); } };
   $('#pay').onclick = async () => {
     if (!store.cart.length) return toast('Agrega algo primero.');
     try {

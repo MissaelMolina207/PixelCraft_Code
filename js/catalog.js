@@ -133,6 +133,17 @@ const priceLine = p => hasWholesale(p)
 
 const media = (p, tag = '') => `<div class="card-gallery">${p.img ? `<img src="${esc(p.img)}" alt="${esc(p.name)}" loading="lazy">` : `<div class="thumb" aria-hidden="true">${esc(p.tag) || '📦'}</div>`}${(p.tech || []).length ? `<div class="tech-badges">${techBadges(p)}</div>` : ''}${tag ? `<span class="urgency-badge">${esc(tag)}</span>` : ''}</div>`;
 
+const inCartCount = id => store.cart.filter(i => i.id === id).length;
+
+/** El número junto a "Añadir al carrito" sigue al carrito (también al quitar una pieza desde el panel). */
+function syncCartButtons() {
+  document.querySelectorAll('[data-cart="stay"]').forEach(b => {
+    const n = inCartCount(b.dataset.add);
+    if (n) b.dataset.inCart = String(n);
+    else delete b.dataset.inCart;
+  });
+}
+
 const card = (p, tag = '') => `
   <article class="card pro-card" role="listitem" data-id="${esc(p.id)}" data-open="false">
     ${media(p, tag)}
@@ -140,8 +151,9 @@ const card = (p, tag = '') => `
     ${p.specs ? `<p class="specs">${esc(p.specs)}</p>` : ''}
     ${priceLine(p)}
     <div class="card-actions">
-      <button class="btn ai ai-redesign-btn" type="button" data-ai-id="${esc(p.id)}">✨ Rediseñar con el Estudio IA</button>
+      <button class="btn red" type="button" data-add="${esc(p.id)}" data-cart="stay" ${inCartCount(p.id) ? `data-in-cart="${inCartCount(p.id)}"` : ''} aria-label="Añadir ${esc(p.name)} al carrito">Añadir al carrito</button>
       <button class="btn" type="button" data-detail-id="${esc(p.id)}" aria-expanded="false">Ver detalles</button>
+      <button class="btn ai ai-redesign-btn" type="button" data-ai-id="${esc(p.id)}">✨ Rediseñar con el Estudio IA</button>
     </div>
   </article>`;
 
@@ -348,7 +360,8 @@ export function bindRows(rows) {
     const add = t.closest('[data-add]');
     if (add) {   // Solo viaja el id: el servidor recalcula el precio al cobrar.
       const p = store.products.find(x => x.id === add.dataset.add);
-      if (p) { addItem({ id: p.id, name: p.name, price: p.price, img: p.img || '' }); openCart(); }
+      // Desde la tarjeta el carrito se queda cerrado: se pueden ir sumando varios productos y comprar después.
+      if (p) { addItem({ id: p.id, name: p.name, price: p.price, img: p.img || '' }); if (add.dataset.cart !== 'stay') openCart(); }
       return;
     }
     const ai = t.closest('[data-ai-id]');
@@ -398,6 +411,7 @@ export function initCatalog() {
   }
 
   bindRows($('#rows'));
+  document.addEventListener('cart:change', syncCartButtons);
   // Los títulos de las filas pueden llegar después (red): se actualizan sin repintar las tarjetas
   document.addEventListener('content:ready', () => document.querySelectorAll('.cat-row').forEach((r, i) => { r.querySelector('.cat-row-head h3').textContent = rowTitle(i); }));
 

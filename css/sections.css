@@ -91,6 +91,7 @@
 .pro-card h3 { margin: 0; font-size: 1rem; line-height: 1.25; max-width: none; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
 .pro-card .specs { margin: 0; color: var(--muted); font-size: 0.82rem; max-width: none; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
 .card-actions { display: grid; gap: 8px; margin-top: auto; padding-top: 4px; }
+.card-actions .btn.red[data-in-cart]::after { content: " · " attr(data-in-cart); font-variant-numeric: tabular-nums; }
 .pro-card .btn { min-height: 42px; padding: 0 10px; font-size: 0.85rem; text-align: center; line-height: 1.2; }
 .btn.ai { background: var(--red); color: var(--on-red); border-color: var(--red); }
 .btn.ai:hover { background: var(--red-hover); }
