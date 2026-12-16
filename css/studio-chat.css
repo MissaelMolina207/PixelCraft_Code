@@ -148,23 +148,6 @@
   border-color: var(--red);
   color: var(--bad);
 }
-.chat-prompt {
-  margin-top: 8px;
-  font-size: 0.8rem;
-  color: var(--soft);
-}
-.chat-prompt summary {
-  cursor: pointer;
-}
-.chat-prompt pre {
-  margin: 6px 0 0;
-  padding: 10px;
-  border-radius: 8px;
-  background: var(--black-2);
-  border: 1px solid var(--line);
-  white-space: pre-wrap;
-  font: 0.75rem/1.45 ui-monospace, Menlo, Consolas, monospace;
-}
 
 /* ---------- Acciones y sugerencias ---------- */
 .chat-actions,
@@ -174,12 +157,41 @@
   gap: 8px;
   margin-top: 10px;
 }
+.chat-actions,
+.chat-chips {
+  min-width: 0;
+  max-width: 100%;
+}
 .chat-actions .btn {
   min-height: 36px;
   padding: 0 14px;
   font-size: 0.85rem;
+  max-width: 100%;
+}
+.chat-actions .btn.chat-dl {
+  width: 36px;
+  padding: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+.chat-chips.rotating {
+  transition: opacity 0.25s;
+}
+.chat-chips.rotating.swap {
+  opacity: 0;
+}
+@media (prefers-reduced-motion: reduce) {
+  .chat-chips.rotating { transition: none; }
 }
 .chat-chip {
+  max-width: 100%;
+  min-height: 34px;
+  height: auto;
+  padding-block: 6px;
+  white-space: normal;
+  text-align: left;
+  line-height: 1.25;
   min-height: 34px;
   padding: 0 14px;
   border-radius: 999px;

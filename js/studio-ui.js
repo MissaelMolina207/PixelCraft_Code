@@ -1,6 +1,7 @@
 // js/studio-ui.js — Vista del chat. SOLO DOM: no sabe de red, prompts ni WhatsApp.
 // Todo texto del cliente o de la IA entra con textContent (nunca innerHTML): un prompt no puede inyectar HTML.
 import { $ } from './utils.js';
+import { icon } from './icons.js';
 
 /** Crea un nodo. Hijos string → nodos de texto (seguro contra XSS). */
 const el = (tag, props = {}, ...kids) => {
@@ -13,6 +14,32 @@ const el = (tag, props = {}, ...kids) => {
   for (const kid of kids.flat(Infinity)) if (kid != null && kid !== false) n.append(kid);
   return n;
 };
+
+/** Chips que rotan solos (4 visibles, cada 6 s). Se pausan con hover/foco y se detienen si el nodo sale del DOM. */
+function rotatingChips(pool, onChip, size = 4, every = 6000) {
+  const box = el('div', { class: 'chat-chips rotating' });
+  let start = 0, paused = false;
+  const paint = () => {
+    box.replaceChildren(...Array.from({ length: Math.min(size, pool.length) }, (_, i) => {
+      const c = pool[(start + i) % pool.length];
+      return el('button', { class: 'chat-chip', type: 'button', onclick: () => onChip(c) }, c);
+    }));
+  };
+  paint();
+  box.addEventListener('pointerenter', () => { paused = true; });
+  box.addEventListener('pointerleave', () => { paused = false; });
+  box.addEventListener('focusin', () => { paused = true; });
+  box.addEventListener('focusout', () => { paused = false; });
+  if (pool.length > size && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
+    const timer = setInterval(() => {
+      if (!box.isConnected) return clearInterval(timer);
+      if (paused) return;
+      box.classList.add('swap');
+      setTimeout(() => { start = (start + size) % pool.length; paint(); box.classList.remove('swap'); }, 250);
+    }, every);
+  }
+  return box;
+}
 
 const EXT = { 'image/png': 'png', 'image/jpeg': 'jpg', 'image/webp': 'webp' };
 const mimeOf = url => /^data:(image\/[a-z]+);/.exec(url)?.[1] || 'image/png';
@@ -97,12 +124,11 @@ export function createChatUI(h) {
           el('figcaption', {}, el('span', { class: `chat-tag${m.hd ? ' hd' : ''}` }, m.tag || 'Borrador'),
             m.hd ? 'Vista de alta calidad' : 'Vista previa: el arte final lo afinamos contigo')));
         body.push(el('div', { class: 'chat-actions' },
-          el('a', { class: 'btn', href: m.image, download: `pixelcraft-diseno.${ext}` }, 'Descargar'),
+          el('a', { class: 'btn chat-dl', href: m.image, download: `pixelcraft-diseno.${ext}`, 'aria-label': 'Descargar imagen', title: 'Descargar imagen' }, icon('download', 18)),
           (m.actions || []).map(a => el('button', { class: `btn${a.primary ? ' red' : ''}`, type: 'button', onclick: a.onClick }, a.label))));
       }
-      if (m.promptEn) body.push(el('details', { class: 'chat-prompt' }, el('summary', {}, 'Ver el prompt mejorado'), el('pre', {}, m.promptEn)));
-      if (m.chips?.length) body.push(el('div', { class: 'chat-chips' },
-        m.chips.map(c => el('button', { class: 'chat-chip', type: 'button', onclick: () => m.onChip(c) }, c))));
+      if (m.chips?.length) body.push(m.rotate ? rotatingChips(m.chips, m.onChip) :
+        el('div', { class: 'chat-chips' }, m.chips.map(c => el('button', { class: 'chat-chip', type: 'button', onclick: () => m.onChip(c) }, c))));
       return push(bubble(m.error ? 'bot err' : 'bot', body));
     },
 

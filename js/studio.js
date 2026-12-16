@@ -1,15 +1,17 @@
 // js/studio.js — Orquestador del Estudio IA (chat): estado, red y reglas de negocio.
 // El DOM vive en studio-ui.js; el procesamiento de imágenes en studio-images.js; los prompts en el servidor (lib/prompts.js).
-import { fmt, toast, wa, post } from './utils.js';
+import { toast, wa, post } from './utils.js';
 import { store } from './store.js';
-import { addItem, openCart } from './cart.js';
-import { prepareImage, thumbnail, MAX_IMAGES } from './studio-images.js';
+import { prepareImage, MAX_IMAGES } from './studio-images.js';
 import { createChatUI } from './studio-ui.js';
 
-/** Producto del chat → muestra comprable en products.json (hidden:true). Sin entrada = solo cotización. */
-const SAMPLE_ID = { playera: 'ia-shirt', letrero: 'ia-plate', acrilico: 'ia-plate' };
-
-const START_CHIPS = ['Una playera con un hot dog retro', 'Llavero 3D con mi mascota', 'Stickers troquelados de mi marca', 'Taza para regalo de cumpleaños'];
+/** Ideas rápidas que rotan en el saludo (4 visibles a la vez). */
+const IDEA_CHIPS = [
+  'Llavero 3D con mi mascota', 'Llavero 3D con el logo de mi negocio', 'Llaveros 3D para recuerdos de boda',
+  'Una playera con un hot dog retro', 'Playera con frase divertida para papá', 'Playeras del equipo de la oficina',
+  'Grabado láser en madera con mi nombre', 'Grabado láser en termo personalizado', 'Placa grabada con láser para mi negocio',
+  'Stickers troquelados de mi marca', 'Taza para regalo de cumpleaños', 'Diseño personalizado para un regalo único'
+];
 const FOLLOW_CHIPS = ['Hazlo en otros colores', 'Más minimalista', 'Estilo retro', 'Ponlo en una sudadera'];
 const WAIT = [[0, 'Entendiendo tu idea…'], [1800, 'Mejorando el prompt…'], [4500, 'Dibujando tu diseño…'], [14000, 'Esto toma unos segundos más…']];
 const ERR = {
@@ -47,26 +49,21 @@ function quoteMessage() {
 
 function updateCta() {
   if (!S.last) return ui.setCta();
-  const { total, used } = store.site.slots || {};
-  const left = total ? total - used : 0; // dato real de site.json, no inventado
   ui.setCta({
     href: wa(store.site.whatsapp, quoteMessage()),
-    note: (left > 0 ? `Quedan ${left} lugares de producción este mes. ` : '') + 'Descarga la imagen y adjúntala en el chat de WhatsApp.'
+    note: '20 cupos semanales disponibles. Descarga la imagen y adjúntala en el chat de WhatsApp.'
   });
 }
 
-async function buy(prod, image) {
-  addItem({ id: prod.id, name: prod.name, price: prod.price, img: await thumbnail(image) });
-  openCart();
-}
-
-/** Botones de una imagen generada: HD (si el servidor lo permite) y muestra comprable (si el producto la tiene). */
-function actionsFor(spec, image, isHD) {
-  const actions = [];
-  if (S.caps.hd && !isHD) actions.push({ label: 'Render HD', onClick: () => renderHD(spec) });
-  const prod = store.products.find(p => p.id === SAMPLE_ID[spec.product]);
-  if (prod) actions.push({ label: `Comprar muestra · ${fmt(prod.price)}`, onClick: () => buy(prod, image) });
-  return actions;
+/** Acción de la imagen generada: "Cotizar" abre WhatsApp con el resumen del diseño (sin precios directos). */
+function actionsFor() {
+  return [{
+    label: 'Cotizar', primary: true,
+    onClick: () => {
+      if (waIsPlaceholder(store.site.whatsapp)) return toast('Falta configurar el WhatsApp del taller en data/site.json.');
+      window.open(wa(store.site.whatsapp, quoteMessage()), '_blank', 'noopener');
+    }
+  }];
 }
 
 /** Envuelve una llamada al servidor con el estado "ocupado" y el indicador de escritura. */
@@ -102,19 +99,9 @@ function ask(text) {
     if (text) S.asks.push(text);
     S.last = { image, spec: res.spec };
     ui.addBot({
-      text: res.reply, image, tag: 'Borrador', promptEn: res.promptEn,
-      actions: actionsFor(res.spec, image, false), chips: FOLLOW_CHIPS, onChip: ask
+      text: res.reply, image, tag: 'Borrador',
+      actions: actionsFor(), chips: FOLLOW_CHIPS, onChip: ask
     });
-    updateCta();
-  });
-}
-
-function renderHD(spec) {
-  return withTyping([[0, 'Renderizando en alta calidad…'], [12000, 'Afinando los detalles…']], async () => {
-    const res = await post('/api/generate', { quality: 'hd', rerender: true, prev: spec, images: S.refs, prompt: '' });
-    const image = res.image || res.imageUrl;
-    S.last = { image, spec: res.spec };
-    ui.addBot({ text: res.reply, image, tag: 'Render HD', hd: true, promptEn: res.promptEn, actions: actionsFor(res.spec, image, true) });
     updateCta();
   });
 }
@@ -139,7 +126,7 @@ async function onFiles(files) {
 function welcome() {
   ui.addBot({
     text: '¡Hola! Cuéntame qué quieres mandar a hacer: playeras, llaveros 3D, stickers, tazas, letreros… Escribe tu idea o adjunta tu arte y te muestro cómo se vería. Cuando te guste, lo cotizamos por WhatsApp.',
-    chips: START_CHIPS, onChip: ask
+    chips: IDEA_CHIPS, rotate: true, onChip: ask
   });
 }
 
