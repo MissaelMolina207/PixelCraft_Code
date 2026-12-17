@@ -403,6 +403,13 @@ export function bindRows(rows) {
   if (!escBound) { escBound = true; document.addEventListener('keydown', e => { if (e.key === 'Escape' && open && !document.body.classList.contains('no-scroll')) closeDetail(); }); }
 }
 
+/** Rotación inteligente (js/rotation.js): vuelve a barajar las filas. Se llama con el catálogo FUERA de pantalla; no toca nada si hay un detalle abierto. */
+export function rotateCatalog() {
+  if (open) return;
+  reshuffle();
+  renderRows();
+}
+
 // ---------------------------------------------------------------- arranque
 export function initCatalog() {
   reshuffle();

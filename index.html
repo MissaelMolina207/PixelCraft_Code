@@ -51,6 +51,7 @@
         <nav class="hdr-nav" aria-label="Principal">
             <div class="wrap">
                 <a href="#catalogo">Catálogo</a>
+                <a href="#cotizacion">Cotización</a>
                 <a href="#estudio" data-open-studio>Estudio IA</a>
                 <a href="#proceso">Proceso</a>
                 <a href="rastreo.html">Rastreo</a>
@@ -69,6 +70,7 @@
         </div>
         <nav class="drawer-nav" aria-label="Menú">
             <a href="#catalogo"><i data-icon="tag"></i>Catálogo<i data-icon="chevron-r" data-size="18"></i></a>
+            <a href="#cotizacion"><i data-icon="chat"></i>Cotización<i data-icon="chevron-r" data-size="18"></i></a>
             <a href="#estudio" data-open-studio><i data-icon="sparkle"></i>Estudio IA<i data-icon="chevron-r" data-size="18"></i></a>
             <a href="#proceso"><i data-icon="layers"></i>Proceso<i data-icon="chevron-r" data-size="18"></i></a>
             <a href="rastreo.html"><i data-icon="truck"></i>Rastreo de pedidos<i data-icon="chevron-r" data-size="18"></i></a>
@@ -207,6 +209,32 @@
                 <div id="rows" aria-live="polite"></div>
 
                 <p class="note" style="margin-top:16px">Precios de muestra en MXN. En volumen el costo por pieza baja: cotiza.</p>
+            </div>
+        </section>
+
+        <!-- ============ COTIZACIÓN: cotizador (izq.) + recomendados rotativos (der.). Ver js/quote.js y js/rotation.js ============ -->
+        <section id="cotizacion" class="quote-section">
+            <div class="wrap">
+                <h2>Cotiza en segundos</h2>
+                <p class="section-lead">Estimado según el catálogo. En volumen el precio por pieza baja; confirmamos el total final por WhatsApp.</p>
+                <div class="quote-grid">
+                    <form class="quote-card" id="quoteForm" novalidate>
+                        <label for="quoteProduct">Producto</label>
+                        <select id="quoteProduct"></select>
+                        <label for="quoteQty">Cantidad (piezas)</label>
+                        <input id="quoteQty" type="number" min="1" max="100000" value="1" inputmode="numeric">
+                        <dl class="quote-result" aria-live="polite">
+                            <div><dt>Precio por pieza</dt><dd class="mono" id="quoteUnit">—</dd></div>
+                            <div><dt>Total estimado</dt><dd class="mono" id="quoteTotal">—</dd></div>
+                        </dl>
+                        <p class="note" id="quoteNote"></p>
+                        <a class="btn red" id="quoteWa" target="_blank" rel="noopener">Cotizar por WhatsApp</a>
+                    </form>
+                    <aside class="quote-reco" id="quoteReco" aria-label="Productos recomendados">
+                        <div class="reco-tabs" role="tablist" id="recoTabs"></div>
+                        <div class="reco-body" id="recoBody" aria-live="polite"></div>
+                    </aside>
+                </div>
             </div>
         </section>
 

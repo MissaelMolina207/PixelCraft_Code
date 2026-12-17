@@ -55,4 +55,5 @@ export function renderBlocks(blocks) {
   mount.innerHTML = (blocks || []).map(b => BUILD[b.type]?.(b) ?? '').join('');
   bindRows(mount);                 // mismas tarjetas = mismo comportamiento (detalle inline, comprar, Estudio IA, flechas)
   observeTracks(mount);
+  document.dispatchEvent(new CustomEvent('blocks:ready'));   // js/rotation.js engancha sus carruseles
 }

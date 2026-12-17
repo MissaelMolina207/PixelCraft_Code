@@ -179,3 +179,29 @@
 }
 
 footer { padding-bottom: 104px; } /* aire para que los botones flotantes no tapen el texto del pie */
+
+/* ---------- Cotización: cotizador (izq.) + recomendados rotativos (der.). Móvil: una columna ---------- */
+.quote-grid { display: grid; gap: 18px; align-items: start; }
+@media (min-width: 900px) { .quote-grid { grid-template-columns: minmax(300px, 5fr) minmax(0, 7fr); gap: 24px; } }
+.quote-card, .quote-reco { min-width: 0; padding: 18px; border: 1px solid var(--line); border-radius: var(--radius); background: var(--surface); }
+.quote-card { display: grid; gap: 8px; }
+.quote-card label { font-weight: 600; font-size: 0.9rem; }
+.quote-result { display: grid; gap: 6px; margin: 10px 0 0; padding: 12px 14px; border-radius: var(--radius); background: var(--surface-2); }
+.quote-result div { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; }
+.quote-result dt { color: var(--muted); }
+.quote-result dd { margin: 0; font-weight: 700; }
+.quote-result div:last-child dd { font-size: 1.25rem; color: var(--accent); }
+.quote-card .note { margin: 0; color: var(--muted); font-size: 0.85rem; min-height: 1.2em; }
+.quote-card .btn { min-height: 48px; justify-content: center; text-align: center; }
+.reco-tabs { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 12px; }
+.reco-tab { min-height: 38px; padding: 0 14px; border: 1px solid var(--line); border-radius: 99px; background: var(--surface); color: var(--text); font: 600 0.85rem system-ui, sans-serif; cursor: pointer; transition: background 0.15s, color 0.15s; }
+.reco-tab:hover { background: var(--hover); }
+.reco-tab[aria-selected="true"] { background: var(--text); color: var(--bg); border-color: var(--text); }
+.reco-tab:focus-visible { outline: 2px solid var(--red-hot); outline-offset: 2px; }
+.reco-body { transition: opacity 0.22s, transform 0.22s; min-height: 120px; }
+.reco-body.swap { opacity: 0; transform: translateY(6px); }
+.reco-title { margin: 0 0 10px; font-size: 1.05rem; max-width: none; }
+.quote-reco .cat-row-head { display: none; }                       /* el título va en .reco-title */
+.quote-reco .row-track { --n: 2; }
+@media (max-width: 420px) { .quote-reco .row-track { --n: 1; } }
+.quote-reco .cat-nav-btn.cat-prev { left: -6px; } .quote-reco .cat-nav-btn.cat-next { right: -6px; }

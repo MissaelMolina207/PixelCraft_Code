@@ -8,6 +8,8 @@ import { initSiteHeader } from './site-header.js';
 import { initCatalog } from './catalog.js';
 import { initCart } from './cart.js';
 import { initStudio } from './studio.js';
+import { initQuote } from './quote.js';
+import { initRotation } from './rotation.js';
 import { initFloat } from './float.js';
 import { initLead } from './lead.js';
 import { initHelp } from './help.js';
@@ -38,6 +40,8 @@ if ($('#waFab')) $('#waFab').href = wa(whatsapp, 'Hola PixelCraft, tengo una dud
 // 4) Módulos
 safe('cart', initCart);
 safe('catalog', initCatalog);
+safe('quote', initQuote);
+safe('rotation', initRotation);
 safe('studio', initStudio);
 safe('float', initFloat);
 safe('lead', initLead);
