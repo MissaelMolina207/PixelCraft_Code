@@ -51,7 +51,9 @@ export function createChatUI(h) {
   const log = $('#chatLog'), form = $('#chatForm'), input = $('#chatInput');
   const root = $('#chat') || log.parentElement; // el contenedor es decorativo: sin él el chat sigue funcionando
   const tray = $('#chatTray'), file = $('#chatFile'), send = $('#chatSend'), attach = $('#chatAttach');
-  const cta = $('#chatCta'), quote = $('#chatQuote'), ctaNote = $('#ctaNote'), badge = $('#chatBadge'); // badge y reset son opcionales
+  const multi = $('#chatMulti'), multiTxt = $('#chatMultiTxt'), cap = $('#chatCap'), badge = $('#chatBadge'); // badge, reset, multi y cap son opcionales
+  $('#chatMultiGo')?.addEventListener('click', () => h.onQuoteSelected?.());
+  $('#chatMultiClear')?.addEventListener('click', () => { log.querySelectorAll('.chat-pick input:checked').forEach(c => { c.checked = false; }); h.onClearSelection?.(); });
 
   const toEnd = () => log.scrollTo({ top: log.scrollHeight });
   const push = node => { log.append(node); toEnd(); return node; };
@@ -113,7 +115,7 @@ export function createChatUI(h) {
     },
 
     /**
-     * @param m { text, image?, tag?, hd?, promptEn?, actions?: [{label, onClick, primary?}], chips?: [string], onChip(text) }
+     * @param m { text, image?, tag?, onQuote?(), onPick?(checked), chips?: [string], rotate?, onChip(text) }
      */
     addBot(m) {
       const body = [el('p', {}, m.text)];
@@ -123,9 +125,11 @@ export function createChatUI(h) {
           el('img', { src: m.image, alt: 'Diseño generado por IA', loading: 'lazy' }),
           el('figcaption', {}, el('span', { class: `chat-tag${m.hd ? ' hd' : ''}` }, m.tag || 'Borrador'),
             m.hd ? 'Vista de alta calidad' : 'Vista previa: el arte final lo afinamos contigo')));
+        const pick = m.onPick ? el('input', { type: 'checkbox', 'aria-label': `Añadir ${m.tag || 'diseño'} a la cotización conjunta`, onchange: e => m.onPick(e.target.checked) }) : null;
         body.push(el('div', { class: 'chat-actions' },
           el('a', { class: 'btn chat-dl', href: m.image, download: `pixelcraft-diseno.${ext}`, 'aria-label': 'Descargar imagen', title: 'Descargar imagen' }, icon('download', 18)),
-          (m.actions || []).map(a => el('button', { class: `btn${a.primary ? ' red' : ''}`, type: 'button', onclick: a.onClick }, a.label))));
+          m.onQuote ? el('button', { class: 'btn red', type: 'button', onclick: m.onQuote }, 'Cotizar') : null,
+          pick ? el('label', { class: 'chat-pick' }, pick, el('span', {}, 'Cotizar junto con otros')) : null));
       }
       if (m.chips?.length) body.push(m.rotate ? rotatingChips(m.chips, m.onChip) :
         el('div', { class: 'chat-chips' }, m.chips.map(c => el('button', { class: 'chat-chip', type: 'button', onclick: () => m.onChip(c) }, c))));
@@ -140,11 +144,22 @@ export function createChatUI(h) {
       return { set: t => { label.textContent = t; }, stop: () => node.remove() };
     },
 
-    /** Barra de cotización. href vacío = ocultar. */
-    setCta({ href, note } = {}) {
-      cta.hidden = !href;
-      if (href) { quote.href = href; if (note) ctaNote.textContent = note; }
+    /** Barra de cotización conjunta: visible con 2 o más diseños marcados. */
+    setSelection(n) {
+      if (!multi) return;
+      multi.hidden = n < 2;
+      multiTxt.textContent = `${n} diseños seleccionados`;
     },
-    onQuote(fn) { quote.addEventListener('click', fn); }
+
+    /** Aviso de cupos de la semana. Sin cupo total configurado (0) se oculta. */
+    setCapacity(c) {
+      if (!cap) return;
+      cap.hidden = !(c?.total > 0);
+      if (cap.hidden) return;
+      const none = c.available <= 0;
+      cap.dataset.state = none ? 'none' : c.pct >= 70 ? 'low' : 'ok';
+      cap.textContent = none ? 'Sin cupos de producción esta semana · cotiza y te damos la siguiente fecha'
+        : `${c.available} de ${c.total} cupos de producción disponibles esta semana`;
+    }
   };
 }

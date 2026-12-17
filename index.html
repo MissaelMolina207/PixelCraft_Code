@@ -301,22 +301,24 @@
     </div>
     <a class="wa-fab" id="waFab" target="_blank" rel="noopener" aria-label="Escribir por WhatsApp"><i data-icon="whatsapp" data-size="28"></i></a>
 
-    <!-- ============ PANEL DEL ESTUDIO IA (modal tipo Messenger) ============ -->
-    <div class="scrim studio-scrim" id="studioScrim" hidden></div>
-    <section class="studio-panel" id="studioPanel" role="dialog" aria-modal="true" aria-labelledby="studioTitle" hidden>
+    <!-- ============ PANEL DEL ESTUDIO IA (lateral derecho en escritorio; hoja inferior en móvil) ============ -->
+    <section class="studio-panel" id="studioPanel" role="dialog" aria-modal="false" aria-labelledby="studioTitle" hidden>
         <div class="studio-panel-head">
             <div class="studio-title"><span class="chat-dot" aria-hidden="true"></span><strong id="studioTitle">Estudio IA</strong><small>Borradores gratis</small></div>
             <button class="icon-btn" id="studioClose" type="button" aria-label="Cerrar el Estudio IA"><i data-icon="close"></i></button>
         </div>
         <div class="chat" id="chat">
+            <!-- Cupos de la semana: se sincroniza con #capacity (evento capacity:change) -->
+            <div class="chat-cap" id="chatCap" role="status" aria-live="polite" hidden></div>
             <div class="chat-log" id="chatLog" role="log" aria-live="polite" aria-relevant="additions"></div>
 
-            <div class="chat-cta" id="chatCta" hidden>
-                <div class="chat-cta-text">
-                    <strong>¿Te gustó cómo va?</strong>
-                    <small id="ctaNote">Descarga la imagen y adjúntala en el chat de WhatsApp.</small>
-                </div>
-                <a class="btn red pulse" id="chatQuote" target="_blank" rel="noopener">Cotizar por WhatsApp</a>
+            <!-- Cotización múltiple: aparece al marcar 2 o más diseños -->
+            <div class="chat-multi" id="chatMulti" hidden>
+                <span id="chatMultiTxt"></span>
+                <span class="chat-multi-btns">
+                    <button class="btn red" id="chatMultiGo" type="button">Cotizar seleccionados</button>
+                    <button class="chat-reset" id="chatMultiClear" type="button">Limpiar</button>
+                </span>
             </div>
 
             <form class="chat-composer" id="chatForm" autocomplete="off">

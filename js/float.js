@@ -15,7 +15,7 @@ import { $ } from './utils.js';
 import { store } from './store.js';
 import { iconSvg } from './icons.js';
 
-const SIZE = 60, MARGIN = 8, DOCK_GAP = 14, FAB = 56, FAB_MARGIN = 16;
+const SIZE = 60, MARGIN = 8, DOCK_GAP = 14, FAB = 56, FAB_MARGIN = 16, PANEL_W = 400;   // PANEL_W = --studio-w (css/float.css)
 const POS_KEY = 'pc-bubble', MUTE_KEY = 'pc-tips-mute';
 const SNAP_PX = 96;                    // a menos de esto de un borde, la burbuja se "pega" al soltarla
 const MAX_TIPS = 12;                   // tope por sesión
@@ -24,10 +24,12 @@ const clamp = (v, lo, hi) => Math.min(Math.max(v, lo), Math.max(lo, hi));
 const reduceMotion = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
 const FOCUSABLE = 'a[href], button:not([disabled]), select, input, textarea, [tabindex]:not([tabindex="-1"])';
 
-const S = { x: 0, y: 0, user: false, start: null, moved: false, open: false, queue: [], qSeason: [], seasonal: [], last: '', shown: 0, timers: {}, messages: [], lastFocus: null };
-let bubble, tip, panel, scrim;
+const S = { x: 0, y: 0, saved: null, user: false, start: null, moved: false, open: false, queue: [], qSeason: [], seasonal: [], last: '', shown: 0, timers: {}, messages: [], lastFocus: null };
+let bubble, tip, panel;
 
 // ------------------------------------------------------------------ geometría
+/** Escritorio: el panel es una columna lateral NO modal. Menos de 900 px: hoja inferior (la burbuja queda en la franja superior). */
+const isDesk = () => matchMedia('(min-width: 900px)').matches;
 const vw = () => document.documentElement.clientWidth;
 const vh = () => window.innerHeight;
 const safeBottom = () => parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--sab')) || 0;
@@ -37,6 +39,18 @@ const bounds = () => ({ minX: MARGIN, maxX: vw() - SIZE - MARGIN, minY: MARGIN, 
 /** Posición inicial: centrada justo ENCIMA del botón de WhatsApp. */
 function dockPos() {
   return { x: vw() - FAB_MARGIN - FAB / 2 - SIZE / 2, y: vh() - FAB_MARGIN - safeBottom() - FAB - DOCK_GAP - SIZE };
+}
+
+/** Con el panel abierto la burbuja se acomoda arriba sin tapar la X ni la caja de texto:
+ *  escritorio → esquina superior, pegada al borde izquierdo del panel; móvil/tablet → franja superior, alineada sobre la X. */
+function openPos() {
+  if (isDesk()) return { x: vw() - PANEL_W - SIZE - 14, y: 12 };
+  return vh() < 520 ? { x: vw() - SIZE - 64, y: 4 } : { x: vw() - SIZE - 10, y: 6 };   // celular horizontal: sin franja, junto a la X
+}
+function glide(x, y) {                       // movimiento suave hacia una posición nueva
+  bubble.classList.add('snap');
+  place(x, y);
+  setTimeout(() => bubble.classList.remove('snap'), 320);
 }
 
 function place(x, y) {
@@ -110,7 +124,7 @@ function placeTip() {
 function hideTip() { clearTimeout(S.timers.hide); tip.hidden = true; }
 
 function showTip() {
-  if (S.open || S.start || document.hidden || muted() || !(S.messages.length || S.seasonal.length) || document.body.classList.contains('no-scroll')) return scheduleTip();
+  if ((S.open && !isDesk()) || S.start || document.hidden || muted() || !(S.messages.length || S.seasonal.length) || document.body.classList.contains('no-scroll')) return scheduleTip();
   $('#bubbleTipText').textContent = nextMessage();
   tip.hidden = false;
   placeTip();
@@ -137,12 +151,12 @@ function nudge() {
 }
 function scheduleNudge() {
   clearTimeout(S.timers.nudge);
-  S.timers.nudge = setTimeout(() => { if (!S.open && !S.start && !document.hidden && tip.hidden) nudge(); scheduleNudge(); }, rand(14000, 26000));
+  S.timers.nudge = setTimeout(() => { if ((!S.open || isDesk()) && !S.start && !document.hidden && tip.hidden) nudge(); scheduleNudge(); }, rand(14000, 26000));
 }
 
 // ------------------------------------------------------------------ panel
 function trapTab(e) {
-  if (e.key !== 'Tab') return;
+  if (e.key !== 'Tab' || isDesk()) return;      // en escritorio el panel no es modal: Tab sigue a la página
   const items = [...panel.querySelectorAll(FOCUSABLE)].filter(n => n.offsetParent !== null);
   if (!items.length) return;
   const first = items[0], last = items.at(-1);
@@ -162,13 +176,13 @@ export function openStudio({ prompt, product, image } = {}) {
   hideTip();
   $('#bubbleDot').hidden = true;
   panel.hidden = false;
-  scrim.hidden = false;
-  // El panel "nace" de la burbuja: su transform-origin es el centro de la burbuja, medido relativo al panel.
-  const r = bubble.getBoundingClientRect(), p = panel.getBoundingClientRect();
-  panel.style.setProperty('--ox', `${r.left + r.width / 2 - p.left}px`);
-  panel.style.setProperty('--oy', `${r.top + r.height / 2 - p.top}px`);
-  requestAnimationFrame(() => { panel.classList.add('open'); scrim.classList.add('show'); });
-  document.body.classList.add('studio-open', 'no-scroll');
+  panel.setAttribute('aria-modal', String(!isDesk()));
+  requestAnimationFrame(() => panel.classList.add('open'));
+  document.body.classList.add('studio-open');
+  if (!isDesk()) document.body.classList.add('no-scroll');   // solo la hoja móvil bloquea el fondo
+  S.saved = { x: S.x, y: S.y };
+  const o = openPos();
+  glide(o.x, o.y);
   bubble.setAttribute('aria-expanded', 'true');
   document.addEventListener('keydown', onKey);
   setTimeout(() => { $('#chatLog')?.scrollTo({ top: 1e9 }); input?.focus({ preventScroll: true }); }, reduceMotion() ? 0 : 120);
@@ -178,11 +192,11 @@ export function closePanel() {
   if (!S.open) return;
   S.open = false;
   panel.classList.remove('open');
-  scrim.classList.remove('show');
   document.body.classList.remove('studio-open', 'no-scroll');
+  if (S.saved) { glide(S.saved.x, S.saved.y); S.saved = null; }
   bubble.setAttribute('aria-expanded', 'false');
   document.removeEventListener('keydown', onKey);
-  const done = () => { if (!S.open) { panel.hidden = true; scrim.hidden = true; } };
+  const done = () => { if (!S.open) panel.hidden = true; };
   reduceMotion() ? done() : setTimeout(done, 300);
   (S.lastFocus && document.contains(S.lastFocus) ? S.lastFocus : bubble).focus?.({ preventScroll: true });
   scheduleTip();
@@ -213,7 +227,7 @@ export function setBubbleContent(content) {
 }
 
 export function initFloat() {
-  bubble = $('#studioBubble'); tip = $('#bubbleTip'); panel = $('#studioPanel'); scrim = $('#studioScrim');
+  bubble = $('#studioBubble'); tip = $('#bubbleTip'); panel = $('#studioPanel');
   if (!bubble || !panel) return;
   setBubbleContent(store.content);
   document.addEventListener('content:ready', e => setBubbleContent(e.detail));
@@ -236,7 +250,7 @@ export function initFloat() {
   bubble.addEventListener('pointermove', e => {
     if (!S.start) return;
     const dx = e.clientX - S.start.px, dy = e.clientY - S.start.py;
-    if (!S.moved && Math.hypot(dx, dy) > 6) { S.moved = true; bubble.classList.add('dragging'); hideTip(); }
+    if (!S.open && !S.moved && Math.hypot(dx, dy) > 6) { S.moved = true; bubble.classList.add('dragging'); hideTip(); }
     if (S.moved) place(S.start.x + dx, S.start.y + dy);
   });
   const end = e => {
@@ -252,11 +266,11 @@ export function initFloat() {
   bubble.addEventListener('click', e => { if (e.detail === 0) toggle(); });  // teclado: Enter / Espacio
   bubble.addEventListener('keydown', e => {                                // flechas mueven la burbuja (accesibilidad)
     const step = e.shiftKey ? 48 : 16, d = { ArrowLeft: [-step, 0], ArrowRight: [step, 0], ArrowUp: [0, -step], ArrowDown: [0, step] }[e.key];
-    if (!d) return;
+    if (!d || S.open) return;       // con el panel abierto la burbuja queda fija (no se guarda su posición)
     e.preventDefault();
     place(S.x + d[0], S.y + d[1]); S.user = true; persist(); hideTip();
   });
-  addEventListener('resize', () => { if (S.user) restore(); else { const d = dockPos(); place(d.x, d.y); } if (!tip.hidden) placeTip(); });
+  addEventListener('resize', () => { if (S.open) { const o = openPos(); place(o.x, o.y); } else if (S.user) restore(); else { const d = dockPos(); place(d.x, d.y); } if (!tip.hidden) placeTip(); });
 
   // --- tips ---
   $('#bubbleTipX').addEventListener('click', hideTip);
@@ -272,7 +286,6 @@ export function initFloat() {
 
   // --- abrir el panel desde cualquier lado ---
   $('#studioClose').addEventListener('click', closePanel);
-  scrim.addEventListener('click', closePanel);
   document.addEventListener('click', e => {
     const t = e.target.closest('[data-open-studio]');
     if (t) { e.preventDefault(); openStudio(); }

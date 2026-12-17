@@ -197,12 +197,34 @@ function rowTitle(i) {
   return titles[i] || (i === 0 ? 'Diseños' : `Más diseños (${i + 1})`);
 }
 
+// ---- Orden: fijados primero (por prioridad) y el resto en aleatorio Fisher-Yates ----
+const isPinned = p => p.pinned === true || Number.isFinite(p.pinOrder);
+const pinRank = p => (Number.isFinite(p.pinOrder) ? p.pinOrder : Infinity);
+
+/** Fisher-Yates sobre una copia: cada elemento sale exactamente una vez. */
+export function shuffle(list) {
+  const a = [...list];
+  for (let i = a.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [a[i], a[j]] = [a[j], a[i]];
+  }
+  return a;
+}
+
+let shuffled = new Map();   // id → posición aleatoria de esta vista (se reinicia al cambiar filtros/búsqueda; estable entre repintados)
+function reshuffle() {
+  shuffled = new Map(shuffle(store.products.filter(p => !isPinned(p))).map((p, i) => [p.id, i]));
+}
+
 function visibleProducts() {
   const q = $('#q') ? $('#q').value.trim().toLowerCase() : '';
-  return store.products.filter(p => {
+  const list = store.products.filter(p => {
     if (p.hidden) return false;
     return (!q || p.name.toLowerCase().includes(q)) && (activeSector === 'all' || p.categoria === activeSector) && (!activeSub || p.subcategoria === activeSub);
   });
+  const pins = list.filter(isPinned).sort((a, b) => pinRank(a) - pinRank(b) || store.products.indexOf(a) - store.products.indexOf(b));
+  const rest = list.filter(p => !isPinned(p)).sort((a, b) => (shuffled.get(a.id) ?? 0) - (shuffled.get(b.id) ?? 0));
+  return [...pins, ...rest];
 }
 
 // ---- Flechas: avanzan UNA "página" (= el ancho visible). Solo aparecen si hay algo que desplazar en esa dirección ----
@@ -383,6 +405,7 @@ export function bindRows(rows) {
 
 // ---------------------------------------------------------------- arranque
 export function initCatalog() {
+  reshuffle();
   renderChips();
   renderRows();
 
@@ -396,11 +419,13 @@ export function initCatalog() {
         activeSector = sec.dataset.sector;
         activeSub = '';
         renderChips({ animate: true });
+        reshuffle();
         renderRows();
         $('#chips [data-sector]')?.focus({ preventScroll: true });   // el foco sigue al botón (ahora es el primero)
       } else if (sub) {
         activeSub = activeSub === sub.dataset.sub ? '' : sub.dataset.sub; // segundo clic = quitar el filtro
         box.querySelectorAll('.sub').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.sub === activeSub)));
+        reshuffle();
         renderRows();
       }
     });

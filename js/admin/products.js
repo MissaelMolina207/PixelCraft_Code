@@ -31,7 +31,7 @@ export async function renderProducts(root) {
         el('td', {}, el('strong', {}, p.name), el('small', {}, [(p.tech || []).map(t => techOf(t)?.label).filter(Boolean).join(' · '), p.specs || p.id].filter(Boolean).join(' — '))),
         el('td', {}, money(p.price), el('small', {}, p.pmayoreo ? `mayoreo ${money(p.pmayoreo)} desde ${p.minmay}` : (p.unit || 'pieza'))),
         el('td', {}, p.categoria ? `${SECTORS[p.categoria]?.name || p.categoria}` : '—', el('small', {}, SECTORS[p.categoria]?.subs.find(s => s.id === p.subcategoria)?.name || '')),
-        el('td', {}, p.hidden ? badge('Oculto', 'low') : badge('Visible', 'good')),
+        el('td', {}, p.hidden ? badge('Oculto', 'low') : badge('Visible', 'good'), p.pinned ? badge(`📌 Fijado${Number.isFinite(p.pinOrder) ? ` #${p.pinOrder}` : ''}`, 'good') : null),
         el('td', { class: 'adm-row-actions' },
           el('button', { class: 'btn', type: 'button', onclick: () => edit(p) }, 'Editar'),
           el('button', { class: 'btn danger', type: 'button', onclick: async () => {
@@ -43,7 +43,7 @@ export async function renderProducts(root) {
 
   function edit(p) {
     const isNew = !p;
-    p = p || { name: '', price: 0, cat: 'promo', categoria: '', subcategoria: '', tag: '', unit: '', img: '', specs: '', hidden: false, tech: [], pmayoreo: '', minmay: '', tolerancia: '', ficha: '' };
+    p = p || { name: '', price: 0, cat: 'promo', categoria: '', subcategoria: '', tag: '', unit: '', img: '', specs: '', hidden: false, tech: [], pmayoreo: '', minmay: '', tolerancia: '', ficha: '', pinned: false, pinOrder: '' };
     const m = modal(isNew ? 'Nuevo producto' : `Editar: ${p.name}`);
     const name = el('input', { type: 'text', value: p.name, maxlength: '80' });
     const price = el('input', { type: 'number', min: '0', step: '0.01', value: p.price });
@@ -58,6 +58,10 @@ export async function renderProducts(root) {
     const img = el('input', { type: 'text', value: p.img || '', placeholder: 'img/producto.jpg  ó  https://…' });
     const specs = el('textarea', { rows: 3, maxlength: '400', value: p.specs || '', placeholder: 'Material, medidas, técnica de impresión… (se muestra en la tarjeta)' });
     const hidden = el('input', { type: 'checkbox', checked: !!p.hidden });
+    const pinned = el('input', { type: 'checkbox', checked: !!p.pinned });
+    const pinOrder = el('input', { type: 'number', min: '0', max: '9999', step: '1', value: p.pinOrder ?? '', placeholder: 'Menor = primero (vacío = al final de los fijados)' });
+    pinOrder.disabled = !pinned.checked;
+    pinned.addEventListener('change', () => { pinOrder.disabled = !pinned.checked; });
     // Técnicas (máx. 3): casillas del registro lib/techs.js → insignias en la tarjeta
     const techBoxes = TECHS.map(t => ({ id: t.id, box: el('input', { type: 'checkbox', checked: (p.tech || []).includes(t.id) }), label: t.label }));
     const techGroup = el('div', { class: 'adm-checks' }, techBoxes.map(t => el('label', { class: 'adm-check' }, t.box, el('span', {}, t.label))));
@@ -75,12 +79,14 @@ export async function renderProducts(root) {
         field('Técnicas (insignias, máx. 3)', techGroup, 'span2'),
         field('Precio mayoreo (MXN por pieza)', pmayoreo), field('Mayoreo desde (piezas)', minmay),
         field('Tolerancia', tolerancia, 'span2'), field('Ficha técnica (vista expandida)', ficha, 'span2'),
-        el('label', { class: 'fld span2 check' }, hidden, el('span', {}, 'Oculto en el catálogo (sigue disponible para el carrito, como "Muestra IA")'))),
+        el('label', { class: 'fld span2 check' }, hidden, el('span', {}, 'Oculto en el catálogo (sigue disponible para el carrito, como "Muestra IA")')),
+        el('label', { class: 'fld span2 check' }, pinned, el('span', {}, 'Fijar al inicio del catálogo (los demás productos salen en orden aleatorio)')),
+        field('Prioridad del fijado', pinOrder)),
       err,
       el('div', { class: 'adm-actions' }, el('button', { class: 'btn red', type: 'button', onclick: async (ev) => {
         const btn = ev.currentTarget; // currentTarget es null después de un await: se captura ANTES
         btn.disabled = true; err.hidden = true;
-        const body = { name: name.value, price: price.value, cat: cat.value, categoria: sector.value, subcategoria: sub.value, tag: tag.value, unit: unit.value, img: img.value, tech: techBoxes.filter(t => t.box.checked).map(t => t.id), pmayoreo: pmayoreo.value, minmay: minmay.value, tolerancia: tolerancia.value, ficha: ficha.value, specs: specs.value, hidden: hidden.checked };
+        const body = { name: name.value, price: price.value, cat: cat.value, categoria: sector.value, subcategoria: sub.value, tag: tag.value, unit: unit.value, img: img.value, tech: techBoxes.filter(t => t.box.checked).map(t => t.id), pmayoreo: pmayoreo.value, minmay: minmay.value, tolerancia: tolerancia.value, ficha: ficha.value, specs: specs.value, hidden: hidden.checked, pinned: pinned.checked, pinOrder: pinOrder.value };
         try {
           if (isNew) await api('products', { method: 'POST', body });
           else await api('products', { method: 'PUT', query: { id: p.id }, body });

@@ -11,7 +11,7 @@ import { initStudio } from './studio.js';
 import { initFloat } from './float.js';
 import { initLead } from './lead.js';
 import { initHelp } from './help.js';
-import { loadSite, renderSite } from './content.js';
+import { loadSite, renderSite, watchCapacity } from './content.js';
 
 const safe = (name, fn) => { try { fn(); } catch (e) { console.error(`[${name}]`, e); } };
 
@@ -44,7 +44,7 @@ safe('lead', initLead);
 safe('help', () => initHelp().catch(e => console.error('[help]', e)));
 
 // 5) Contenido dinámico (botones, insignias, CUPOS REALES, valor, proceso, mensajes de la burbuja). No bloquea lo anterior.
-loadSite().then(renderSite).catch(e => console.error('[site]', e));
+loadSite().then(d => { renderSite(d); watchCapacity(); }).catch(e => console.error('[site]', e));
 
 // Inicializador del Carrusel Hero estilo Mercado Libre (Seguro y sincronizado)
 function initHeroCarousel() {

@@ -24,7 +24,8 @@ const S = {
   refs: [],        // imágenes de referencia: persisten toda la conversación
   fresh: [],       // adjuntadas desde el último envío (solo para pintarlas en la burbuja)
   prev: null,      // último brief {product, color, artwork…}: viaja al servidor para iterar ("hazlo rojo")
-  last: null,      // último diseño generado
+  designs: [],     // todos los diseños generados en la conversación {id, n, image, spec, asks}
+  picked: new Set(), // ids marcados para cotizar juntos
   asks: [],        // lo que pidió el cliente (para la cotización)
   busy: false,
   caps: { ready: true, refs: true, hd: false }
@@ -34,36 +35,44 @@ let ui;
 // El WhatsApp de site.json sigue en placeholder (5210000000000): cada lead se iría al vacío.
 const waIsPlaceholder = n => !/^\d{10,15}$/.test(n || '') || /0{7,}$/.test(n);
 
-function quoteMessage() {
-  const { spec } = S.last;
-  const asks = S.asks.slice(-3).map(a => `"${a}"`).join(' → ');
+const designLines = d => {
+  const asks = d.asks.map(a => `"${a}"`).join(' → ');
   return [
-    'Hola PixelCraft, quiero cotizar esta pieza que diseñé en el Estudio IA:',
-    `• Producto: ${spec.label}`,
-    spec.summary ? `• Idea: ${spec.summary}` : null,
+    `• Producto: ${d.spec.label}`,
+    d.spec.summary ? `• Idea: ${d.spec.summary}` : null,
     asks ? `• Lo que pedí: ${asks}` : null,
-    S.refs.length ? '• Usé mi propio arte (lo adjunto en este chat)' : null,
-    'Te mando la imagen del diseño aquí mismo. ¿Me ayudas con precio, cantidades y tiempos?'
-  ].filter(Boolean).join('\n');
+    d.usedOwnArt ? '• Usé mi propio arte (lo adjunto en este chat)' : null
+  ].filter(Boolean);
+};
+
+/** Mensaje de WhatsApp para 1 o varios diseños del historial. */
+function quoteMessage(designs) {
+  if (designs.length === 1) {
+    return ['Hola PixelCraft, quiero cotizar esta pieza que diseñé en el Estudio IA:', ...designLines(designs[0]),
+      'Te mando la imagen del diseño aquí mismo. ¿Me ayudas con precio, cantidades y tiempos?'].join('\n');
+  }
+  return [`Hola PixelCraft, quiero cotizar ${designs.length} diseños que hice en el Estudio IA:`,
+    ...designs.flatMap(d => ['', `Diseño ${d.n}`, ...designLines(d)]),
+    '', 'Te mando las imágenes aquí mismo. ¿Me ayudas con precio, cantidades y tiempos?'].join('\n');
 }
 
-function updateCta() {
-  if (!S.last) return ui.setCta();
-  ui.setCta({
-    href: wa(store.site.whatsapp, quoteMessage()),
-    note: '20 cupos semanales disponibles. Descarga la imagen y adjúntala en el chat de WhatsApp.'
-  });
+function openQuote(designs) {
+  if (!designs.length) return;
+  if (waIsPlaceholder(store.site.whatsapp)) return toast('Falta configurar el WhatsApp del taller en data/site.json.');
+  window.open(wa(store.site.whatsapp, quoteMessage(designs)), '_blank', 'noopener');
 }
 
-/** Acción de la imagen generada: "Cotizar" abre WhatsApp con el resumen del diseño (sin precios directos). */
-function actionsFor() {
-  return [{
-    label: 'Cotizar', primary: true,
-    onClick: () => {
-      if (waIsPlaceholder(store.site.whatsapp)) return toast('Falta configurar el WhatsApp del taller en data/site.json.');
-      window.open(wa(store.site.whatsapp, quoteMessage()), '_blank', 'noopener');
-    }
-  }];
+const picked = () => S.designs.filter(d => S.picked.has(d.id));
+
+/** Registra un diseño generado y devuelve lo que la UI necesita para sus controles (Cotizar + selección múltiple). */
+function addDesign(image, spec) {
+  const d = { id: S.designs.length + 1, n: S.designs.length + 1, image, spec, asks: S.asks.slice(-3), usedOwnArt: S.refs.length > 0 };
+  S.designs.push(d);
+  return {
+    tag: `Diseño ${d.n}`,
+    onQuote: () => openQuote([d]),
+    onPick: on => { on ? S.picked.add(d.id) : S.picked.delete(d.id); ui.setSelection(S.picked.size); }
+  };
 }
 
 /** Envuelve una llamada al servidor con el estado "ocupado" y el indicador de escritura. */
@@ -97,12 +106,7 @@ function ask(text) {
     const image = res.image || res.imageUrl;
     S.prev = res.spec;
     if (text) S.asks.push(text);
-    S.last = { image, spec: res.spec };
-    ui.addBot({
-      text: res.reply, image, tag: 'Borrador',
-      actions: actionsFor(), chips: FOLLOW_CHIPS, onChip: ask
-    });
-    updateCta();
+    ui.addBot({ text: res.reply, image, ...addDesign(image, res.spec), chips: FOLLOW_CHIPS, onChip: ask });
   });
 }
 
@@ -132,10 +136,10 @@ function welcome() {
 
 function reset({ quiet = false } = {}) {
   if (S.busy) return;
-  Object.assign(S, { refs: [], fresh: [], prev: null, last: null, asks: [] });
+  Object.assign(S, { refs: [], fresh: [], prev: null, designs: [], picked: new Set(), asks: [] });
   ui.clear();
   ui.setTray([]);
-  ui.setCta();
+  ui.setSelection(0);
   if (!quiet) welcome();   // quiet: la conversación arranca con otro mensaje (ver seed)
 }
 
@@ -181,11 +185,13 @@ export function initStudio() {
       S.fresh = S.fresh.filter(f => f !== gone);
       ui.setTray(S.refs);
     },
-    onReset: reset
+    onReset: reset,
+    onQuoteSelected: () => openQuote(picked()),
+    onClearSelection: () => { S.picked.clear(); ui.setSelection(0); }
   });
-  ui.onQuote(e => {
-    if (waIsPlaceholder(store.site.whatsapp)) { e.preventDefault(); toast('Falta configurar el WhatsApp del taller en data/site.json.'); }
-  });
+  // Cupos de la semana: mismo dato que #capacity de la página; se repinta solo cuando cambia (evento capacity:change)
+  if (store.capacity) ui.setCapacity(store.capacity);
+  document.addEventListener('capacity:change', e => ui.setCapacity(e.detail));
   welcome();
   document.addEventListener('studio:seed', e => seed(e.detail));   // lo dispara js/float.js al abrir con un producto
 

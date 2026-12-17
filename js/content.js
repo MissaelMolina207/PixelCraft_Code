@@ -34,16 +34,45 @@ const renderBadges = badges => $('#heroBadges')?.replaceChildren(...badges.map(b
 /** Barra de cupos. Es un dato REAL: disponibles = total − órdenes activas del taller (ver api/site.js). */
 function renderCapacity(label, cap) {
   const box = $('#capacity');
-  if (!box) return;
-  box.hidden = cap.total <= 0;
-  if (cap.total <= 0) return;
-  $('#capLabel').textContent = label;
-  $('#capTxt').textContent = cap.available > 0 ? `${cap.available} de ${cap.total} disponibles` : 'Sin cupos esta semana';
-  $('#capBar i').style.width = `${cap.pct}%`;
-  $('#capBar').setAttribute('aria-valuenow', String(cap.pct));
-  box.classList.toggle('hot', cap.pct >= 70);
-  $('#capNote').textContent = cap.available <= 0 ? 'Cotiza y te decimos la siguiente fecha de producción disponible.'
-    : cap.pct >= 70 ? 'Quedan pocos cupos: cotiza ahora para apartar el tuyo.' : 'Se actualiza con los pedidos reales del taller.';
+  if (box) {
+    box.hidden = cap.total <= 0;
+    if (cap.total > 0) {
+      $('#capLabel').textContent = label;
+      $('#capTxt').textContent = cap.available > 0 ? `${cap.available} de ${cap.total} disponibles` : 'Sin cupos esta semana';
+      $('#capBar i').style.width = `${cap.pct}%`;
+      $('#capBar').setAttribute('aria-valuenow', String(cap.pct));
+      box.classList.toggle('hot', cap.pct >= 70);
+      box.dataset.state = cap.available <= 0 ? 'none' : cap.pct >= 70 ? 'low' : 'ok';
+      $('#capNote').textContent = cap.available <= 0 ? 'Cotiza y te decimos la siguiente fecha de producción disponible.'
+        : cap.pct >= 70 ? 'Quedan pocos cupos: cotiza ahora para apartar el tuyo.' : 'Se actualiza con los pedidos reales del taller.';
+    }
+  }
+  // Otros módulos (p. ej. el Estudio IA) se suscriben a este evento: se pintan solos cuando cambian los cupos.
+  document.dispatchEvent(new CustomEvent('capacity:change', { detail: { label, ...cap } }));
+}
+
+/**
+ * Cupos en vivo sin recargar: consulta /api/site cada minuto (y al volver a la pestaña) y repinta solo si algo cambió.
+ * En modo estático (sin API) o con ?preview no hay nada que consultar.
+ */
+export function watchCapacity(every = 60_000) {
+  if (new URLSearchParams(location.search).get('preview')) return;
+  const tick = async () => {
+    if (document.hidden || store.capacity?.source === 'static') return;
+    try {
+      const r = await fetch('/api/site');
+      if (!r.ok) return;
+      const { capacity, content } = await r.json();
+      if (!capacity) return;
+      const label = capacity.label || content?.capacity?.label || store.content?.capacity?.label;
+      const prev = store.capacity || {};
+      if (['total', 'used', 'available'].every(k => prev[k] === capacity[k]) && prev.label === capacity.label) return;
+      store.capacity = capacity;
+      renderCapacity(label, capacity);
+    } catch { /* sin red: se conserva lo que ya se ve */ }
+  };
+  setInterval(tick, every);
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) tick(); });
 }
 
 function renderValue(v) {
