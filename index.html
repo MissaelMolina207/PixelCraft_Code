@@ -247,54 +247,34 @@
         </section>
 
         <section id="contacto">
-            <div class="wrap">
-                <h2>Cuéntanos el proyecto. Respondemos hoy.</h2>
-                <p style="color:var(--soft);margin:-8px 0 22px">Sin compromiso. Si no es viable, te lo decimos y te ahorras tiempo.</p>
-                <div class="contacto-grid">
-                    <div class="contacto-form-col"></div>
-                <form id="lead">
-                    <div class="two">
-                        <input name="nombre" placeholder="Nombre" required autocomplete="name">
-                        <input name="contacto" placeholder="WhatsApp o email" required autocomplete="tel">
-                    </div>
-                    <select name="tipo" aria-label="Tipo de cliente">
-                        <option>Marca</option>
-                        <option>Empresa</option>
-                        <option>Agencia</option>
-                        <option>Artista</option>
-                    </select>
-                    <textarea name="proyecto" rows="4" placeholder="Qué quieres fabricar, cantidad aproximada y fecha límite" required></textarea>
-                    <input class="hp" name="web" tabindex="-1" autocomplete="off" aria-hidden="true">
-                    <button class="btn red" type="submit">Enviar y recibir cotización</button>
-                </form>
-                <p><a class="btn" id="waMain" target="_blank" rel="noopener" style="margin-top:16px">Escribir directo por WhatsApp</a></p>
-            </div>
-        <!-- </section>
-        ============ COTIZACIÓN: cotizador (izq.) + recomendados rotativos (der.). Ver js/quote.js y js/rotation.js ============ -->                   
-        <!--<section id="cotizacion" class="quote-section">
-            <div class="wrap">
-            <h2>Cotiza en segundos</h2>
-                <p class="section-lead">Estimado según el catálogo. En volumen el precio por pieza baja; confirmamos el total final por WhatsApp.</p>
-                <div class="quote-grid">
-                    <form class="quote-card" id="quoteForm" novalidate>
-                        <label for="quoteProduct">Producto</label>
-                        <select id="quoteProduct"></select>
-                        <label for="quoteQty">Cantidad (piezas)</label>
-                        <input id="quoteQty" type="number" min="1" max="100000" value="1" inputmode="numeric">
-                        <dl class="quote-result" aria-live="polite">
-                            <div><dt>Precio por pieza</dt><dd class="mono" id="quoteUnit">—</dd></div>
-                            <div><dt>Total estimado</dt><dd class="mono" id="quoteTotal">—</dd></div>
-                        </dl>
-                        <p class="note" id="quoteNote"></p>
-                        <a class="btn red" id="quoteWa" target="_blank" rel="noopener">Cotizar por WhatsApp</a>
-                    </form>-->
-                    <aside class="quote-reco" id="quoteReco" aria-label="Productos recomendados">
-                        <div class="reco-tabs" role="tablist" id="recoTabs"></div>
-                        <div class="reco-body" id="recoBody" aria-live="polite"></div>
-                    </aside>
+            <div class="wrap contacto-grid">
+                <div class="contacto-left">
+                    <h2>Cuéntanos el proyecto. Respondemos hoy.</h2>
+                    <p style="color:var(--soft);margin:-8px 0 22px">Sin compromiso. Si no es viable, te lo decimos y te ahorras tiempo.</p>
+                    <form id="lead">
+                        <div class="two">
+                            <input name="nombre" placeholder="Nombre" required autocomplete="name">
+                            <input name="contacto" placeholder="WhatsApp o email" required autocomplete="tel">
+                        </div>
+                        <select name="tipo" aria-label="Tipo de cliente">
+                            <option>Marca</option>
+                            <option>Empresa</option>
+                            <option>Agencia</option>
+                            <option>Artista</option>
+                        </select>
+                        <textarea name="proyecto" rows="4" placeholder="Qué quieres fabricar, cantidad aproximada y fecha límite" required></textarea>
+                        <input class="hp" name="web" tabindex="-1" autocomplete="off" aria-hidden="true">
+                        <button class="btn red" type="submit">Enviar y recibir cotización</button>
+                    </form>
+                    <p><a class="btn" id="waMain" target="_blank" rel="noopener" style="margin-top:16px">Escribir directo por WhatsApp</a></p>
                 </div>
-            <!--</div>
-        </section>-->
+
+                <!-- ============ RECOMENDADOS ROTATIVOS A LA ALTURA DEL H2 (ver js/rotation.js) ============ -->
+                <aside class="quote-reco contacto-right" id="quoteReco" aria-label="Productos recomendados">
+                    <div class="reco-tabs" role="tablist" id="recoTabs"></div>
+                    <div class="reco-body" id="recoBody" aria-live="polite"></div>
+                </aside>
+            </div>
         </section>
     </main>
 
