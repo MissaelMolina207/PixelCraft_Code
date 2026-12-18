@@ -1,5 +1,5 @@
 // /api/admin?r=<recurso> — Router del panel privado (una sola función: Vercel Hobby limita cuántas puedes desplegar).
-//   r=login (POST) · logout (POST) · session (GET) · init (POST) · stats · orders · products · employees · tasks · inventory · listings · settings · suppliers · supplier-items
+//   r=login (POST) · logout (POST) · session (GET) · init (POST) · stats · orders · products · employees · tasks · inventory · listings · settings · suppliers · supplier-items · printprep (quitar fondo)
 // Todo lo demás exige sesión (cookie firmada) y, en escrituras, la cabecera X-Requested-With: pc-admin.
 import { dbReady, DbError } from '../lib/db.js';
 import { initDatabase } from '../lib/schema.js';
@@ -14,11 +14,12 @@ import { statsHandler } from '../lib/admin/stats.js';
 import { inventoryHandler, listingsHandler } from '../lib/admin/channels.js';
 import { settingsHandler } from '../lib/admin/settings.js';
 import { suppliersHandler, supplierItemsHandler } from '../lib/admin/suppliers.js';
+import { printprepHandler } from '../lib/admin/printprep.js';
 
 const ROUTES = {
   orders: ordersHandler, employees: employeesHandler, tasks: tasksHandler, products: productsHandler, stats: statsHandler,
   inventory: inventoryHandler, listings: listingsHandler, settings: settingsHandler,
-  suppliers: suppliersHandler, 'supplier-items': supplierItemsHandler
+  suppliers: suppliersHandler, 'supplier-items': supplierItemsHandler, printprep: printprepHandler
 };
 const sleep = ms => new Promise(ok => setTimeout(ok, ms));
 

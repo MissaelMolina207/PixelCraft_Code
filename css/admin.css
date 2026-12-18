@@ -346,3 +346,7 @@ tr.ch-fb-row td:first-child { box-shadow: inset 3px 0 0 #1877f2; }
 .adm-tile-row:has(> .adm-rep-fields:nth-child(2)):not(.adm-rep-row) { grid-template-columns: 96px 1fr; }
 .adm-thumb { width: 96px; height: 72px; object-fit: cover; border-radius: 8px; border: 1px solid var(--line); background: var(--surface-2); }
 @media (max-width: 720px) { .adm-tile-row { grid-template-columns: 1fr; } .adm-thumb { width: 100%; height: 120px; } .adm-block-actions .btn, .adm-block-actions select { flex: 1 1 auto; } }
+
+/* ---- Producción (print-ready) ---- */
+.adm-pp-preview { margin-top: 12px; }
+.adm-pp-canvas { max-width: min(100%, 520px); height: auto; border: 1px solid var(--line); border-radius: 8px; background: repeating-conic-gradient(#8884 0 25%, transparent 0 50%) 0 0 / 16px 16px; }
