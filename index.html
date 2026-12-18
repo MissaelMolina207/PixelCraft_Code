@@ -212,32 +212,6 @@
             </div>
         </section>
 
-        <!-- ============ COTIZACIÓN: cotizador (izq.) + recomendados rotativos (der.). Ver js/quote.js y js/rotation.js ============ -->
-        <section id="cotizacion" class="quote-section">
-            <div class="wrap">
-                <h2>Cotiza en segundos</h2>
-                <p class="section-lead">Estimado según el catálogo. En volumen el precio por pieza baja; confirmamos el total final por WhatsApp.</p>
-                <div class="quote-grid">
-                    <form class="quote-card" id="quoteForm" novalidate>
-                        <label for="quoteProduct">Producto</label>
-                        <select id="quoteProduct"></select>
-                        <label for="quoteQty">Cantidad (piezas)</label>
-                        <input id="quoteQty" type="number" min="1" max="100000" value="1" inputmode="numeric">
-                        <dl class="quote-result" aria-live="polite">
-                            <div><dt>Precio por pieza</dt><dd class="mono" id="quoteUnit">—</dd></div>
-                            <div><dt>Total estimado</dt><dd class="mono" id="quoteTotal">—</dd></div>
-                        </dl>
-                        <p class="note" id="quoteNote"></p>
-                        <a class="btn red" id="quoteWa" target="_blank" rel="noopener">Cotizar por WhatsApp</a>
-                    </form>
-                    <aside class="quote-reco" id="quoteReco" aria-label="Productos recomendados">
-                        <div class="reco-tabs" role="tablist" id="recoTabs"></div>
-                        <div class="reco-body" id="recoBody" aria-live="polite"></div>
-                    </aside>
-                </div>
-            </div>
-        </section>
-
         <!-- ============ VALOR (editable en /admin → Sitio) ============ -->
         <section id="valor" class="value-section">
             <div class="wrap">
@@ -276,6 +250,8 @@
             <div class="wrap">
                 <h2>Cuéntanos el proyecto. Respondemos hoy.</h2>
                 <p style="color:var(--soft);margin:-8px 0 22px">Sin compromiso. Si no es viable, te lo decimos y te ahorras tiempo.</p>
+                <div class="contacto-grid">
+                    <div class="contacto-form-col"></div>
                 <form id="lead">
                     <div class="two">
                         <input name="nombre" placeholder="Nombre" required autocomplete="name">
@@ -293,6 +269,32 @@
                 </form>
                 <p><a class="btn" id="waMain" target="_blank" rel="noopener" style="margin-top:16px">Escribir directo por WhatsApp</a></p>
             </div>
+        <!-- </section>
+        ============ COTIZACIÓN: cotizador (izq.) + recomendados rotativos (der.). Ver js/quote.js y js/rotation.js ============ -->                   
+        <!--<section id="cotizacion" class="quote-section">
+            <div class="wrap">
+            <h2>Cotiza en segundos</h2>
+                <p class="section-lead">Estimado según el catálogo. En volumen el precio por pieza baja; confirmamos el total final por WhatsApp.</p>
+                <div class="quote-grid">
+                    <form class="quote-card" id="quoteForm" novalidate>
+                        <label for="quoteProduct">Producto</label>
+                        <select id="quoteProduct"></select>
+                        <label for="quoteQty">Cantidad (piezas)</label>
+                        <input id="quoteQty" type="number" min="1" max="100000" value="1" inputmode="numeric">
+                        <dl class="quote-result" aria-live="polite">
+                            <div><dt>Precio por pieza</dt><dd class="mono" id="quoteUnit">—</dd></div>
+                            <div><dt>Total estimado</dt><dd class="mono" id="quoteTotal">—</dd></div>
+                        </dl>
+                        <p class="note" id="quoteNote"></p>
+                        <a class="btn red" id="quoteWa" target="_blank" rel="noopener">Cotizar por WhatsApp</a>
+                    </form>-->
+                    <aside class="quote-reco" id="quoteReco" aria-label="Productos recomendados">
+                        <div class="reco-tabs" role="tablist" id="recoTabs"></div>
+                        <div class="reco-body" id="recoBody" aria-live="polite"></div>
+                    </aside>
+                </div>
+            <!--</div>
+        </section>-->
         </section>
     </main>
 
