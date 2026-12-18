@@ -1,7 +1,7 @@
 [
   {"id":"llavero-3d","name":"Llavero 3D personalizado","cat":"3d","price":89,"tag":"3D","unit":"desde 10 pzs","categoria":"promocionales","subcategoria":"llaveros-encendedores","pmayoreo":65,"minmay":10},
-  {"id":"prototipo-resina","name":"Prototipo funcional en resina","cat":"3d","price":349,"tag":"SLA","unit":"pieza","categoria":"publicidad","subcategoria":"promocionales","tech":["sla"]},
-  {"id":"playera-1t","name":"Playera serigrafía 1 tinta","cat":"screen","price":219,"tag":"SCREEN","unit":"desde 12 pzs","categoria":"textil","subcategoria":"playeras-camisas","tech":["serigrafia"]},
+  {"id":"prototipo-resina","ambito":"local","name":"Prototipo funcional en resina","cat":"3d","price":349,"tag":"SLA","unit":"pieza","categoria":"publicidad","subcategoria":"promocionales","tech":["sla"]},
+  {"id":"playera-1t","ambito":"local","name":"Playera serigrafía 1 tinta","cat":"screen","price":219,"tag":"SCREEN","unit":"desde 12 pzs","categoria":"textil","subcategoria":"playeras-camisas","tech":["serigrafia"]},
   {"id":"tote-2t","name":"Tote bag 2 tintas","cat":"screen","price":149,"tag":"TOTE","unit":"desde 24 pzs","categoria":"promocionales","subcategoria":"bolsas-ecologicas","tech":["serigrafia"]},
   {"id":"letrero-3d","name":"Letrero 3D en volumen","cat":"cut","price":1290,"tag":"VOL","unit":"muestra","categoria":"publicidad","subcategoria":"senaletica"},
   {"id":"corte-laser","name":"Corte láser en acrílico","cat":"cut","price":390,"tag":"LASER","unit":"pieza","categoria":"publicidad","subcategoria":"corte-laser","tech":["laser"]},

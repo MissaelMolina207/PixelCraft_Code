@@ -1,5 +1,6 @@
 // POST /api/checkout {items:[id,...]} -> {url} de Stripe Checkout. Precios SIEMPRE del servidor.
 import { loadCatalog, readData } from '../lib/catalog.js';
+import { availability } from '../lib/geofence.js';
 
 export default async function handler(req, res) {
   if (req.method !== 'POST') return res.status(405).end();
@@ -7,11 +8,15 @@ export default async function handler(req, res) {
   if (!key) return res.status(501).json({ error: 'Stripe no configurado' });
 
   const catalog = Object.fromEntries((await loadCatalog()).products.map(p => [p.id, p])); // precios editables en /admin
-  const { currency } = readData('site.json');
+  const { currency, localZones } = readData('site.json');
   const counts = {};
   for (const id of Array.isArray(req.body?.items) ? req.body.items : []) if (catalog[id]) counts[id] = (counts[id] || 0) + 1;
   const ids = Object.keys(counts);
   if (!ids.length) return res.status(400).json({ error: 'Carrito vacío' });
+
+  // Geocerca: los productos "local" solo se cobran con un CP dentro de localZones (el cliente puede saltarse el JS).
+  const blocked = ids.filter(id => !availability(catalog[id], req.body?.cp, localZones).ok);
+  if (blocked.length) return res.status(422).json({ error: 'Hay productos locales sin cobertura para tu CP', blocked: blocked.map(id => catalog[id].name) });
 
   const origin = `${req.headers['x-forwarded-proto'] || 'https'}://${req.headers.host}`;
   const form = new URLSearchParams({ mode: 'payment', success_url: `${origin}/?pago=ok`, cancel_url: `${origin}/#catalogo` });

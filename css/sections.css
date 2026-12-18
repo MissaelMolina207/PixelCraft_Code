@@ -206,7 +206,7 @@ footer { padding-bottom: 104px; } /* aire para que los botones flotantes no tape
 @media (max-width: 420px) {
 .quote-reco .row-track { --n: 1; } }
 .quote-reco .cat-nav-btn.cat-prev { left: -6px; } .quote-reco .cat-nav-btn.cat-next { right: -6px; }
-
+/*
 #contacto .contacto-grid {
   display: grid;
   gap: 24px;
@@ -228,4 +228,123 @@ footer { padding-bottom: 104px; } /* aire para que los botones flotantes no tape
     display: flex;
     flex-direction: column;
   }
+}*/
+/*-------------------------
+@media (min-width: 900px) {
+  #contacto .contacto-grid {
+    grid-template-columns: minmax(320px, 420px) minmax(0, 1fr);
+    align-items: start;
+  }
 }
+
+#contacto .quote-reco {
+  height: auto;
+  max-width: 100%;
+  overflow: hidden;
+}
+
+#contacto .quote-reco .detail,
+#contacto .quote-reco .detail-card {
+  grid-column: 1 / -1;
+  width: 100%;
+  max-width: 100%;
+}
+
+#contacto .quote-reco .row-track > .card {
+  min-width: 210px;
+}
+@media (min-width: 900px) {
+  #contacto .contacto-left {
+    display: flex;
+    flex-direction: column;
+    height: 100%;
+  }
+
+  #contacto .contacto-left form {
+    flex: 1 1 auto;
+    display: flex;
+    flex-direction: column;
+  }
+
+  #contacto .contacto-left textarea {
+    flex: 1 1 auto;
+    min-height: 120px;
+  }
+}
+
+#contacto .quote-reco .detail.open {
+  display: none; /* evita que el panel expandido aplaste y alargue de más la columna lateral 
+}*/
+/* ---------- Contacto + recomendados equilibrados en one-page ---------- */
+#contacto .contacto-grid {
+  display: grid;
+  gap: 24px;
+}
+
+#contacto .contacto-left,
+#contacto .contacto-right {
+  min-width: 0;
+}
+
+@media (min-width: 900px) {
+  #contacto .contacto-grid {
+    grid-template-columns: minmax(320px, 430px) minmax(0, 1fr);
+    align-items: stretch;
+  }
+
+  #contacto .contacto-left {
+    display: flex;
+    flex-direction: column;
+    height: 100%;
+  }
+
+  #contacto .contacto-left form {
+    flex: 1 1 auto;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+  }
+
+  #contacto .contacto-left textarea {
+    flex: 1 1 auto;
+    min-height: 140px;
+    resize: vertical;
+  }
+
+  #contacto .contacto-right {
+    height: 100%;
+    display: flex;
+    flex-direction: column;
+    max-width: 100%;
+    overflow: hidden;
+  }
+
+  #contacto .quote-reco .reco-body {
+    flex: 1 1 auto;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+  }
+}
+
+#contacto .quote-reco .row-track > .card {
+  min-width: 210px;
+}
+
+/* Detalle expandido a ancho completo debajo del formulario + recomendados */
+#contacto .contacto-grid > .detail,
+#contacto .contacto-detail-slot {
+  grid-column: 1 / -1;
+  width: 100%;
+}
+/* ---- Bloque 3: geocercas / ámbito logístico ---- */
+.cp-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin: 0 0 14px; }
+.cp-bar label { font-weight: 600; }
+.cp-bar input { width: 96px; padding: 8px 10px; border: 1px solid var(--line, rgba(128, 128, 128, .4)); border-radius: 8px; background: transparent; color: inherit; font: inherit; letter-spacing: .08em; }
+.cp-bar small { color: var(--muted); flex-basis: 100%; }
+.ambito-badge { display: inline-block; align-self: flex-start; margin: 2px 0 6px; padding: 2px 9px; border-radius: 999px; font-size: .72rem; font-weight: 700; border: 1px solid currentColor; }
+.ambito-badge.nacional { color: #2e8b57; }
+.ambito-badge.local { color: #c77700; }
+.geo-note { margin: 4px 0 8px; font-size: .82rem; color: #c77700; }
+.btn[disabled] { opacity: .5; cursor: not-allowed; }
+a.btn.disabled { opacity: .5; pointer-events: none; }

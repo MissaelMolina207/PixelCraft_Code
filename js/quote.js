@@ -2,6 +2,8 @@
 // Usa solo price / pmayoreo / minmay del catálogo; el total final lo confirma el taller por WhatsApp.
 import { $, fmt, wa } from './utils.js';
 import { store } from './store.js';
+import { ambitoOf } from '../lib/geofence.js';
+import { check, msgFor, getCP } from './geofence.js';
 
 export function initQuote() {
   const sel = $('#quoteProduct'), qty = $('#quoteQty');
@@ -23,10 +25,15 @@ export function initQuote() {
     $('#quoteNote').textContent = !ws ? 'Precio por pieza del catálogo.'
       : n >= p.minmay ? `Precio de mayoreo aplicado (${p.minmay}+ piezas).`
       : `Desde ${p.minmay} piezas: ${fmt(p.pmayoreo)} c/u.`;
-    $('#quoteWa').href = wa(store.site.whatsapp, `Hola PixelCraft, quiero cotizar ${n} × ${p.name} (estimado ${fmt(unit * n)}).`);
+    const geo = check(p), cp = getCP();
+    if (!geo.ok) $('#quoteNote').textContent = msgFor(geo);
+    $('#quoteWa').classList.toggle('disabled', !geo.ok);
+    $('#quoteWa').setAttribute('aria-disabled', String(!geo.ok));
+    $('#quoteWa').href = geo.ok ? wa(store.site.whatsapp, `Hola PixelCraft, quiero cotizar ${n} × ${p.name} (estimado ${fmt(unit * n)})${cp ? ` — CP ${cp}` : ''}${ambitoOf(p) === 'local' ? ' [producto local]' : ''}.`) : '#';
   };
   sel.addEventListener('change', update);
   qty.addEventListener('input', update);
+  document.addEventListener('cp:change', update);
   $('#quoteForm').addEventListener('submit', e => e.preventDefault());
   update();
 }

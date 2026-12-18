@@ -15,6 +15,8 @@ import { store } from './store.js';
 import { iconSvg } from './icons.js';
 import { addItem, openCart } from './cart.js';
 import { TECHS, techOf } from '../lib/techs.js';
+import { ambitoOf } from '../lib/geofence.js';
+import { check, msgFor } from './geofence.js';
 
 // Los textos del catálogo se editan en /admin: SIEMPRE escapados antes de ir a innerHTML.
 const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
@@ -144,14 +146,20 @@ function syncCartButtons() {
   });
 }
 
+/** Insignia logística (Nacional / Local) + aviso si el CP no alcanza. */
+const ambitoBadge = p => `<span class="ambito-badge ${ambitoOf(p)}" title="${ambitoOf(p) === 'local' ? 'Requiere pruebas físicas en taller: cobertura por código postal' : 'Envío nacional'}">${ambitoOf(p) === 'local' ? 'Local · taller' : 'Nacional'}</span>`;
+const geoNote = p => { const m = msgFor(check(p)); return m ? `<p class="geo-note" data-geo="${esc(p.id)}">${esc(m)}</p>` : ''; };
+
 const card = (p, tag = '') => `
   <article class="card pro-card" role="listitem" data-id="${esc(p.id)}" data-open="false">
     ${media(p, tag)}
     <h3>${esc(p.name)}</h3>
+    ${ambitoBadge(p)}
     ${p.specs ? `<p class="specs">${esc(p.specs)}</p>` : ''}
     ${priceLine(p)}
+    ${geoNote(p)}
     <div class="card-actions">
-      <button class="btn red" type="button" data-add="${esc(p.id)}" data-cart="stay" ${inCartCount(p.id) ? `data-in-cart="${inCartCount(p.id)}"` : ''} aria-label="Añadir ${esc(p.name)} al carrito">Añadir al carrito</button>
+      <button class="btn red" type="button" data-add="${esc(p.id)}" data-cart="stay" ${check(p).ok ? '' : 'disabled aria-disabled="true"'} ${inCartCount(p.id) ? `data-in-cart="${inCartCount(p.id)}"` : ''} aria-label="Añadir ${esc(p.name)} al carrito">Añadir al carrito</button>
       <button class="btn" type="button" data-detail-id="${esc(p.id)}" aria-expanded="false">Ver detalles</button>
       <button class="btn ai ai-redesign-btn" type="button" data-ai-id="${esc(p.id)}">✨ Rediseñar con el Estudio IA</button>
     </div>
@@ -301,7 +309,9 @@ function detailHtml(p) {
     <div class="detail-media">${media(p)}</div>
     <div class="detail-info">
       <h3 id="dt-${esc(p.id)}" tabindex="-1">${esc(p.name)}</h3>
+      ${ambitoBadge(p)}
       ${p.specs ? `<p class="detail-lead">${esc(p.specs)}</p>` : ''}
+      ${geoNote(p)}
       <table class="price-table"><caption class="sr-only">Precios</caption>
         <tr><th scope="row">1 pieza</th><td>${fmt(p.price)}</td></tr>
         ${hasWholesale(p) ? `<tr class="ws"><th scope="row">Mayoreo (${p.minmay}+ piezas)</th><td>${fmt(p.pmayoreo)} <small>(-${discount(p)}%)</small></td></tr>` : ''}
@@ -311,7 +321,7 @@ function detailHtml(p) {
               : '<p class="spec-empty">Las especificaciones técnicas y tolerancias de este producto se confirman al cotizar (la revisión de archivo es gratis).</p>'}
       <div class="detail-actions">
         <button class="btn ai" type="button" data-ai-id="${esc(p.id)}">✨ Rediseñar con el Estudio IA</button>
-        <button class="btn red" type="button" data-add="${esc(p.id)}">Comprar muestra directa</button>
+        <button class="btn red" type="button" data-add="${esc(p.id)}" ${check(p).ok ? '' : 'disabled aria-disabled="true"'}>Comprar muestra directa</button>
         <a class="btn" target="_blank" rel="noopener" href="${wa(store.site.whatsapp, 'Hola PixelCraft, quiero cotizar: ' + p.name)}">Cotizar por WhatsApp</a>
       </div>
     </div>
@@ -383,7 +393,7 @@ export function bindRows(rows) {
     if (add) {   // Solo viaja el id: el servidor recalcula el precio al cobrar.
       const p = store.products.find(x => x.id === add.dataset.add);
       // Desde la tarjeta el carrito se queda cerrado: se pueden ir sumando varios productos y comprar después.
-      if (p) { addItem({ id: p.id, name: p.name, price: p.price, img: p.img || '' }); if (add.dataset.cart !== 'stay') openCart(); }
+      if (p && check(p).ok) { addItem({ id: p.id, name: p.name, price: p.price, img: p.img || '' }); if (add.dataset.cart !== 'stay') openCart(); }
       return;
     }
     const ai = t.closest('[data-ai-id]');
@@ -444,6 +454,7 @@ export function initCatalog() {
 
   bindRows($('#rows'));
   document.addEventListener('cart:change', syncCartButtons);
+  document.addEventListener('cp:change', () => { if (!open) renderRows(); });   // con un detalle abierto no se repinta (se perdería); se actualiza al cerrarlo
   // Los títulos de las filas pueden llegar después (red): se actualizan sin repintar las tarjetas
   document.addEventListener('content:ready', () => document.querySelectorAll('.cat-row').forEach((r, i) => { r.querySelector('.cat-row-head h3').textContent = rowTitle(i); }));
 

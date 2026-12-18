@@ -6,6 +6,7 @@ import { initTheme } from './theme.js';
 import { hydrateIcons } from './icons.js';
 import { initSiteHeader } from './site-header.js';
 import { initCatalog } from './catalog.js';
+import { initGeofence } from './geofence.js';
 import { initCart } from './cart.js';
 import { initStudio } from './studio.js';
 import { initQuote } from './quote.js';
@@ -38,6 +39,7 @@ for (const sel of ['#waMain', '#waDrawer']) { const n = $(sel); if (n) n.href = 
 if ($('#waFab')) $('#waFab').href = wa(whatsapp, 'Hola PixelCraft, tengo una duda.');
 
 // 4) Módulos
+safe('geofence', initGeofence);
 safe('cart', initCart);
 safe('catalog', initCatalog);
 safe('quote', initQuote);

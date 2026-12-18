@@ -2,6 +2,7 @@
 import { api } from './api.js';
 import { el, field, select, mobileTable, money, toast, modal, confirmBox, badge } from './ui.js';
 import { SECTORS } from '../catalog.js'; // una sola fuente de verdad para sectores y subsectores
+import { AMBITOS } from '../../lib/geofence.js';
 import { TECHS, techOf } from '../../lib/techs.js'; // técnicas = insignias de las tarjetas (mismo registro que valida el servidor)
 
 const CATS = [['promo', 'Promocional'], ['screen', 'Serigrafía'], ['3d', 'Impresión 3D'], ['cut', 'Corte láser'], ['ia', 'Diseño IA']];
@@ -31,7 +32,7 @@ export async function renderProducts(root) {
         el('td', {}, el('strong', {}, p.name), el('small', {}, [(p.tech || []).map(t => techOf(t)?.label).filter(Boolean).join(' · '), p.specs || p.id].filter(Boolean).join(' — '))),
         el('td', {}, money(p.price), el('small', {}, p.pmayoreo ? `mayoreo ${money(p.pmayoreo)} desde ${p.minmay}` : (p.unit || 'pieza'))),
         el('td', {}, p.categoria ? `${SECTORS[p.categoria]?.name || p.categoria}` : '—', el('small', {}, SECTORS[p.categoria]?.subs.find(s => s.id === p.subcategoria)?.name || '')),
-        el('td', {}, p.hidden ? badge('Oculto', 'low') : badge('Visible', 'good'), p.pinned ? badge(`📌 Fijado${Number.isFinite(p.pinOrder) ? ` #${p.pinOrder}` : ''}`, 'good') : null),
+        el('td', {}, p.hidden ? badge('Oculto', 'low') : badge('Visible', 'good'), p.ambito === 'local' ? badge('Local', 'low') : null, p.pinned ? badge(`📌 Fijado${Number.isFinite(p.pinOrder) ? ` #${p.pinOrder}` : ''}`, 'good') : null),
         el('td', { class: 'adm-row-actions' },
           el('button', { class: 'btn', type: 'button', onclick: () => edit(p) }, 'Editar'),
           el('button', { class: 'btn danger', type: 'button', onclick: async () => {
@@ -43,7 +44,7 @@ export async function renderProducts(root) {
 
   function edit(p) {
     const isNew = !p;
-    p = p || { name: '', price: 0, cat: 'promo', categoria: '', subcategoria: '', tag: '', unit: '', img: '', specs: '', hidden: false, tech: [], pmayoreo: '', minmay: '', tolerancia: '', ficha: '', pinned: false, pinOrder: '' };
+    p = p || { name: '', price: 0, cat: 'promo', categoria: '', subcategoria: '', tag: '', unit: '', img: '', specs: '', hidden: false, tech: [], pmayoreo: '', minmay: '', tolerancia: '', ficha: '', pinned: false, pinOrder: '', ambito: 'nacional' };
     const m = modal(isNew ? 'Nuevo producto' : `Editar: ${p.name}`);
     const name = el('input', { type: 'text', value: p.name, maxlength: '80' });
     const price = el('input', { type: 'number', min: '0', step: '0.01', value: p.price });
@@ -53,6 +54,7 @@ export async function renderProducts(root) {
     const fillSubs = () => { sub.replaceChildren(el('option', { value: '' }, '—'), ...(SECTORS[sector.value]?.subs || []).map(s => el('option', { value: s.id, selected: s.id === p.subcategoria }, s.name))); };
     sector.addEventListener('change', () => { p = { ...p, subcategoria: '' }; fillSubs(); });
     fillSubs();
+    const ambito = select(AMBITOS.map(a => [a.id, `${a.label} — ${a.hint}`]), p.ambito || 'nacional');
     const tag = el('input', { type: 'text', value: p.tag || '', maxlength: '12', placeholder: '3D, SLA, TOTE…' });
     const unit = el('input', { type: 'text', value: p.unit || '', maxlength: '30', placeholder: 'desde 10 pzs' });
     const img = el('input', { type: 'text', value: p.img || '', placeholder: 'img/producto.jpg  ó  https://…' });
@@ -78,6 +80,7 @@ export async function renderProducts(root) {
         field('Imagen', img, 'span2'), field('Especificaciones (resumen de la tarjeta)', specs, 'span2'),
         field('Técnicas (insignias, máx. 3)', techGroup, 'span2'),
         field('Precio mayoreo (MXN por pieza)', pmayoreo), field('Mayoreo desde (piezas)', minmay),
+        field('Ámbito logístico', ambito, 'span2'),
         field('Tolerancia', tolerancia, 'span2'), field('Ficha técnica (vista expandida)', ficha, 'span2'),
         el('label', { class: 'fld span2 check' }, hidden, el('span', {}, 'Oculto en el catálogo (sigue disponible para el carrito, como "Muestra IA")')),
         el('label', { class: 'fld span2 check' }, pinned, el('span', {}, 'Fijar al inicio del catálogo (los demás productos salen en orden aleatorio)')),
@@ -86,7 +89,7 @@ export async function renderProducts(root) {
       el('div', { class: 'adm-actions' }, el('button', { class: 'btn red', type: 'button', onclick: async (ev) => {
         const btn = ev.currentTarget; // currentTarget es null después de un await: se captura ANTES
         btn.disabled = true; err.hidden = true;
-        const body = { name: name.value, price: price.value, cat: cat.value, categoria: sector.value, subcategoria: sub.value, tag: tag.value, unit: unit.value, img: img.value, tech: techBoxes.filter(t => t.box.checked).map(t => t.id), pmayoreo: pmayoreo.value, minmay: minmay.value, tolerancia: tolerancia.value, ficha: ficha.value, specs: specs.value, hidden: hidden.checked, pinned: pinned.checked, pinOrder: pinOrder.value };
+        const body = { name: name.value, price: price.value, cat: cat.value, categoria: sector.value, subcategoria: sub.value, tag: tag.value, unit: unit.value, img: img.value, tech: techBoxes.filter(t => t.box.checked).map(t => t.id), pmayoreo: pmayoreo.value, minmay: minmay.value, tolerancia: tolerancia.value, ficha: ficha.value, specs: specs.value, hidden: hidden.checked, pinned: pinned.checked, pinOrder: pinOrder.value, ambito: ambito.value };
         try {
           if (isNew) await api('products', { method: 'POST', body });
           else await api('products', { method: 'PUT', query: { id: p.id }, body });

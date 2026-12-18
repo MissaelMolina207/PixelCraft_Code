@@ -2,6 +2,7 @@
 // lo cierran, el foco entra al abrir y vuelve al botón al cerrar. Los textos se ESCAPAN (los nombres vienen del catálogo editable).
 import { $, fmt, toast, post } from './utils.js';
 import { store } from './store.js';
+import { check, getCP } from './geofence.js';
 
 const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 /** Solo imágenes conocidas: miniatura del Estudio (data URL), rutas del sitio o https. */
@@ -28,6 +29,16 @@ function loadCart() {
         };
       });
   } catch { /* sin storage o JSON roto: el carrito arranca vacío */ }
+}
+
+/** Quita del carrito los productos locales que el CP actual no cubre. true = se quitó algo (se avisa al cliente). */
+function pruneRestricted() {
+  const out = store.cart.filter(i => { const p = store.products.find(x => x.id === i.id); return p && !check(p).ok; });
+  if (!out.length) return false;
+  store.cart = store.cart.filter(i => !out.includes(i));
+  changed();
+  toast(`Quitamos ${out.length} producto(s) local(es): no hay cobertura para tu CP.`);
+  return true;
 }
 
 function saveCart() {
@@ -80,6 +91,7 @@ function draw() {
 export function initCart() {
   loadCart();
   draw();
+  document.addEventListener('cp:change', pruneRestricted);
   const btn = $('#cartBtn');
   btn.setAttribute('aria-expanded', 'false');
   btn.setAttribute('aria-controls', 'cart');
@@ -90,9 +102,10 @@ export function initCart() {
   $('#items').onclick = e => { const b = e.target.closest('[data-rm]'); if (b) { store.cart.splice(+b.dataset.rm, 1); changed(); } };
   $('#pay').onclick = async () => {
     if (!store.cart.length) return toast('Agrega algo primero.');
+    if (pruneRestricted()) return;
     try {
       // Solo viajan IDs: el servidor recalcula precios. El cliente nunca decide cuánto pagas.
-      const { url } = await post('/api/checkout', { items: store.cart.map(i => i.id) });
+      const { url } = await post('/api/checkout', { items: store.cart.map(i => i.id), cp: getCP() });
       location.href = url;
     } catch { toast('Pagos aún no configurados. Cotiza por WhatsApp mientras tanto.'); }
   };

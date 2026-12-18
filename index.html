@@ -205,6 +205,14 @@
                     <button class="cat-nav-btn chips-next" id="chipsNext" type="button" aria-label="Categorías siguientes"><i data-icon="chevron-r" data-size="20"></i></button>
                 </div>
 
+                <!-- Geocerca: el CP decide si los productos "Local · taller" se pueden pedir (ver js/geofence.js) -->
+                <form class="cp-bar" id="cpForm" novalidate>
+                    <label for="cpInput">Tu código postal</label>
+                    <input id="cpInput" type="text" inputmode="numeric" maxlength="5" pattern="\d{5}" autocomplete="postal-code" placeholder="00000">
+                    <button class="btn" type="submit">Verificar</button>
+                    <small id="cpState" aria-live="polite"></small>
+                </form>
+
                 <!-- Filas de carruseles: cada 10 productos se genera una fila nueva (ver js/catalog.js) -->
                 <div id="rows" aria-live="polite"></div>
 
@@ -274,6 +282,7 @@
                     <div class="reco-tabs" role="tablist" id="recoTabs"></div>
                     <div class="reco-body" id="recoBody" aria-live="polite"></div>
                 </aside>
+                <div class="contacto-detail-slot" id="contactoDetailSlot"></div>
             </div>
         </section>
     </main>
