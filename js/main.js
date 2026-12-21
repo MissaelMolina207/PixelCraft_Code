@@ -1,6 +1,6 @@
 // js/main.js — Arranque del sitio público.
 // Cada módulo corre dentro de safe(): si uno falla (p. ej. el Estudio IA), los demás siguen vivos.
-import { $, getJSON, wa } from './utils.js';
+import { $, getJSON, wa, toast } from './utils.js';
 import { store } from './store.js';
 import { initTheme } from './theme.js';
 import { hydrateIcons } from './icons.js';
@@ -10,7 +10,8 @@ import { initCart } from './cart.js';
 import { initStudio } from './studio.js';
 import { initFloat } from './float.js';
 import { initLead } from './lead.js';
-import { initHelp } from './help.js';
+import { initHelp, initHelpToggle } from './help.js';
+import { initEstimator } from './estimator.js';
 import { loadSite, renderSite } from './content.js';
 
 const safe = (name, fn) => { try { fn(); } catch (e) { console.error(`[${name}]`, e); } };
@@ -40,7 +41,11 @@ safe('cart', initCart);
 safe('catalog', initCatalog);
 safe('studio', initStudio);
 safe('float', initFloat);
+safe('estimator', initEstimator);
+// «Listo para imprimir» (Estudio IA): el código de procesamiento de imágenes solo se descarga si el cliente lo pide
+document.addEventListener('print:open', async e => { try { (await import('./print/studio-print.js')).openPrintModal(e.detail.image); } catch { toast('No se pudo abrir la preparación de impresión'); } });
 safe('lead', initLead);
+safe('helpToggle', initHelpToggle);
 safe('help', () => initHelp().catch(e => console.error('[help]', e)));
 
 // 5) Contenido dinámico (botones, insignias, CUPOS REALES, valor, proceso, mensajes de la burbuja). No bloquea lo anterior.

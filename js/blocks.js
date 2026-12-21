@@ -6,6 +6,7 @@
 import { $ } from './utils.js';
 import { store } from './store.js';
 import { blockRowHtml, bindRows, observeTracks, unobserveTracks } from './catalog.js';
+import { mountRotator, unmountRotators } from './rotation.js';
 
 const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 const safeImg = u => (/^(https:\/\/[^\s"'<>]+|img\/[\w.\-\/]+)$/.test(u || '') ? u : '');
@@ -16,6 +17,7 @@ const head = (b, withTag = true) => (b.title || b.lead || (withTag && b.tag))
   ? `<div class="cms-head">${b.title ? `<h2>${esc(b.title)}</h2>` : ''}${withTag && b.tag ? `<span class="urgency-tag">${esc(b.tag)}</span>` : ''}${b.lead ? `<p>${esc(b.lead)}</p>` : ''}</div>` : '';
 
 function carousel(b) {
+  if (b.rotate) return `<section class="cms-block full" data-block="${esc(b.id)}" data-type="carousel" data-rotate="1" aria-label="${esc(b.title || 'Productos')}">${head(b, false)}<div class="rot-mount" data-title="${esc(b.title)}" data-tag="${esc(b.tag)}"></div></section>`;   // rotación inteligente: js/rotation.js llena el contenido
   const byId = Object.fromEntries(store.products.map(p => [p.id, p]));
   const items = b.products.map(id => byId[id]).filter(p => p && !p.hidden);   // un producto borrado u oculto simplemente no aparece
   if (!items.length) return '';
@@ -52,7 +54,9 @@ export function renderBlocks(blocks) {
   const mount = $('#blocks');
   if (!mount) return;
   unobserveTracks(mount);
+  unmountRotators(mount);
   mount.innerHTML = (blocks || []).map(b => BUILD[b.type]?.(b) ?? '').join('');
+  mount.querySelectorAll('.rot-mount').forEach((m, i) => mountRotator(m, { slot: 3 + i, n: 10, variant: 'row', tag: m.dataset.tag }));
   bindRows(mount);                 // mismas tarjetas = mismo comportamiento (detalle inline, comprar, Estudio IA, flechas)
   observeTracks(mount);
 }

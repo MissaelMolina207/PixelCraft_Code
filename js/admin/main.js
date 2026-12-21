@@ -12,10 +12,11 @@ import { renderSite } from './site.js';
 import { renderSuppliers } from './suppliers.js';
 import { renderBlocks } from './blocks.js';
 import { renderSeasons } from './seasons.js';
+import { renderPrint } from './print.js';
 import { initTheme } from '../theme.js';
 import { hydrateIcons } from '../icons.js';
 
-const VIEWS = { panel: renderDashboard, orders: renderOrders, board: renderBoard, calc: renderCalc, channels: renderChannels, suppliers: renderSuppliers, blocks: renderBlocks, seasons: renderSeasons, site: renderSite, team: renderTeam, products: renderProducts };
+const VIEWS = { panel: renderDashboard, orders: renderOrders, board: renderBoard, calc: renderCalc, channels: renderChannels, suppliers: renderSuppliers, print: renderPrint, blocks: renderBlocks, seasons: renderSeasons, site: renderSite, team: renderTeam, products: renderProducts };
 initTheme();
 hydrateIcons();
 const login = $('#login'), app = $('#app'), view = $('#view');

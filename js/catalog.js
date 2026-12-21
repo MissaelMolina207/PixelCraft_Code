@@ -212,6 +212,12 @@ function scrollRow(btn) {
   track.scrollBy({ left: (btn.classList.contains('cat-next') ? 1 : -1) * (track.clientWidth + gap), behavior: reduceMotion() ? 'auto' : 'smooth' });
 }
 
+/** Avisa si hay filtros activos: con filtros se oculta la fila rotativa de arriba (rotation.js). */
+function announceFilter() {
+  const active = activeSector !== 'all' || !!activeSub || !!($('#q')?.value.trim());
+  document.dispatchEvent(new CustomEvent('catalog:filter', { detail: { active } }));
+}
+
 function renderRows() {
   const rows = $('#rows');
   if (!rows) return;
@@ -220,12 +226,14 @@ function renderRows() {
   const list = visibleProducts();
   if (!list.length) {
     rows.innerHTML = '<p class="spec-empty" style="text-align:center;padding:20px">No encontramos productos con esos filtros. Escríbenos y lo fabricamos a la medida.</p>';
+    announceFilter();
     return;
   }
   const chunks = [];
   for (let i = 0; i < list.length; i += ROW_SIZE) chunks.push(list.slice(i, i + ROW_SIZE));   // >10 productos → fila nueva, sola
   rows.innerHTML = chunks.map((items, i) => rowHtml(items, i)).join('');
   observeTracks(rows);
+  announceFilter();
 }
 
 // ---- Relacionados / "inspirados en tus búsquedas": puntaje por parecido + lo que escribiste en el buscador + lo que ya viste ----
@@ -249,6 +257,9 @@ function related(p) {
     .sort((a, b) => b.s - a.s || a.i - b.i).slice(0, ROW_SIZE).map(o => o.x);
 }
 const touchRecent = id => lsSet('pc-recent', [id, ...ls('pc-recent').filter(x => x !== id)].slice(0, 8));
+/** Clics recientes del cliente (solo en su navegador): alimentan «Basado en tus clics recientes». */
+export const recentIds = () => ls('pc-recent');
+export const trackClick = id => touchRecent(id);
 const rememberQuery = q => { q = q.trim().toLowerCase(); if (q.length >= 3) lsSet('pc-queries', [q, ...ls('pc-queries').filter(x => x !== q)].slice(0, 5)); };
 
 // ---- Vista expandida inline ----
@@ -324,6 +335,7 @@ function openDetail(id, row, trigger) {
 function redesign(id) {
   const p = store.products.find(x => x.id === id);
   if (!p) return;
+  touchRecent(id);
   const techs = (p.tech || []).map(techOf).filter(Boolean).map(t => t.label);
   document.dispatchEvent(new CustomEvent('studio:open', { detail: {
     product: { id: p.id, name: p.name, techs, specs: p.specs || '', categoria: p.categoria || '' },
@@ -348,7 +360,7 @@ export function bindRows(rows) {
     const add = t.closest('[data-add]');
     if (add) {   // Solo viaja el id: el servidor recalcula el precio al cobrar.
       const p = store.products.find(x => x.id === add.dataset.add);
-      if (p) { addItem({ id: p.id, name: p.name, price: p.price, img: p.img || '' }); openCart(); }
+      if (p) { touchRecent(p.id); addItem({ id: p.id, name: p.name, price: p.price, img: p.img || '' }); openCart(); }
       return;
     }
     const ai = t.closest('[data-ai-id]');
@@ -399,7 +411,8 @@ export function initCatalog() {
 
   bindRows($('#rows'));
   // Los títulos de las filas pueden llegar después (red): se actualizan sin repintar las tarjetas
-  document.addEventListener('content:ready', () => document.querySelectorAll('.cat-row').forEach((r, i) => { r.querySelector('.cat-row-head h3').textContent = rowTitle(i); }));
+  // SOLO las filas del catálogo (#rows): no la rotativa ni los bloques CMS, que también usan .cat-row y desplazarían los títulos
+  document.addEventListener('content:ready', () => document.querySelectorAll('#rows .cat-row').forEach((r, i) => { r.querySelector('.cat-row-head h3').textContent = rowTitle(i); }));
 
   const search = $('#q');
   if (search) {

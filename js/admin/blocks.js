@@ -62,7 +62,9 @@ export async function renderBlocks(root) {
       add.addEventListener('change', () => { if (add.value && chosen.length < 20) { chosen.push(add.value); draw(); } add.value = ''; });
       draw();
       typed.append(el('p', { class: 'adm-hint' }, 'Productos destacados (máx. 20). Se muestran de 5 en 5 a ancho completo, con las mismas tarjetas del catálogo (vista expandida y botón del Estudio IA incluidos). La etiqueta de urgencia aparece sobre cada tarjeta.'), field('Productos', add), list);
-      collect = () => ({ products: chosen });
+      const rot = el('input', { type: 'checkbox', checked: !!b.rotate });
+      typed.prepend(el('label', { class: 'adm-check span2' }, rot, el('span', {}, 'Rotación inteligente: el carrusel alterna solo entre «Mejores productos del taller», «Los más vendidos» y «Basado en los clics del cliente» (ignora la selección manual de abajo)')));
+      collect = () => ({ products: chosen, rotate: rot.checked });
     }
 
     if (type === 'collage') {

@@ -1,0 +1,103 @@
+/* css/screens.css — Secciones de PANTALLA COMPLETA del final de la página (Cotización y Ayuda), galerías rotativas y estimador.
+ *   • .screen: min-height 100vh (y 100dvh en celulares, donde la barra del navegador cambia el alto real). El contenido se centra vertical y horizontalmente.
+ *   • Cotización: 2 columnas en escritorio (cotizador a la izquierda · productos recomendados a la derecha); en celular, apiladas.
+ *   • Ayuda: plegada tras la palabra «Ayuda»; al desplegarla ocupa la pantalla completa, centrada. */
+.screen { min-height: 100vh; min-height: 100dvh; display: grid; align-items: center; padding-block: clamp(40px, 8vh, 96px); }
+.screen > .wrap { width: 100%; }
+
+/* ---------- Cotización ---------- */
+.quote-grid { display: grid; grid-template-columns: minmax(0, 1fr); gap: 28px 44px; align-items: start; }
+@media (min-width: 960px) {
+  .quote-grid { grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr); }
+  .quote-side { position: sticky; top: calc(var(--header-h) + 20px); }
+}
+.quote-main { display: grid; gap: 18px; min-width: 0; align-content: start; }
+.quote-main h2 { margin-bottom: 0; max-width: none; }
+.quote-main .section-lead { margin: 0; }
+.quote-side { min-width: 0; padding: 16px; border: 1px solid var(--line); border-radius: var(--radius); background: var(--surface); }
+.quote-side[hidden] { display: none; }
+
+/* Estimador */
+.estimator { display: grid; gap: 12px; padding: 18px; border: 1px solid var(--line); border-radius: var(--radius); background: var(--surface); }
+.estimator h3 { margin: 0; font-size: 1.1rem; max-width: none; }
+.estimator.flash { animation: est-flash 1.3s ease-out; }
+@keyframes est-flash { from { box-shadow: 0 0 0 5px color-mix(in srgb, var(--red) 60%, transparent); } to { box-shadow: 0 0 0 0 transparent; } }
+.est-fields { display: grid; grid-template-columns: minmax(0, 1fr) 130px; gap: 12px; }
+@media (max-width: 480px) { .est-fields { grid-template-columns: minmax(0, 1fr); } }
+.est-fld { display: grid; gap: 4px; }
+.est-fld span { color: var(--muted); font-size: 0.85rem; }
+.est-out { display: grid; gap: 6px; }
+.est-out p { margin: 0; max-width: none; }
+.est-total { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 12px; }
+.est-total strong { font-size: clamp(1.6rem, 4vw, 2.2rem); color: var(--accent); line-height: 1.1; }
+.est-eq { color: var(--muted); }
+.est-tier { padding: 2px 10px; border-radius: 99px; border: 1px solid var(--line); font-size: 0.78rem; font-weight: 700; }
+.est-tier.mayoreo { color: var(--good); border-color: color-mix(in srgb, var(--good) 55%, transparent); }
+.est-ok { color: var(--good); }
+.est-warn { color: var(--warn); }
+.est-note { color: var(--muted); font-size: 0.8rem; }
+.linklike { padding: 0; border: 0; background: none; color: var(--accent); font: inherit; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
+
+/* ---------- Galerías rotativas ---------- */
+.rot-row { margin-bottom: 26px; }
+.rot-row[hidden] { display: none; }
+.rot-row .cat-row-head { display: none; }                  /* el encabezado lo pinta .rot-head */
+.rot-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 14px; margin-bottom: 10px; }
+.rot-title { margin: 0; max-width: none; font-size: 1.2rem; }
+.rot-title span { color: var(--accent); }
+.rot-pills { display: flex; flex-wrap: wrap; gap: 6px; }
+.rot-pill { min-height: 34px; padding: 0 13px; border: 1px solid var(--line); border-radius: 99px; background: var(--surface); color: var(--text); font: 600 0.78rem system-ui, sans-serif; cursor: pointer; transition: background 0.15s, color 0.15s; }
+.rot-pill:hover { background: var(--hover); }
+.rot-pill[aria-pressed="true"] { background: var(--text); color: var(--bg); border-color: var(--text); }
+.rec-list { list-style: none; display: grid; gap: 8px; margin: 0; padding: 0; }
+.rec-item { display: flex; align-items: center; gap: 12px; width: 100%; padding: 8px; text-align: left; border: 1px solid var(--line); border-radius: 10px; background: var(--surface-2); color: var(--text); font: inherit; cursor: pointer; transition: border-color 0.15s, transform 0.15s; }
+.rec-item:hover, .rec-item:focus-visible { border-color: var(--red); transform: translateX(2px); outline: none; }
+.rec-img { width: 56px; height: 56px; flex: none; border-radius: 8px; object-fit: cover; background: var(--bg-2); }
+.rec-ph { display: grid; place-items: center; border: 1px solid var(--line); color: var(--muted); font: 800 0.62rem ui-monospace, Menlo, Consolas, monospace; }
+.rec-text { display: grid; gap: 2px; min-width: 0; flex: 1; }
+.rec-text b { font-size: 0.95rem; overflow-wrap: anywhere; }
+.rec-text small { color: var(--muted); }
+.rec-cta { flex: none; padding: 4px 11px; border-radius: 99px; background: var(--red); color: var(--on-red); font: 700 0.75rem system-ui, sans-serif; }
+.help-rec .rec-list { grid-template-columns: repeat(auto-fit, minmax(min(100%, 250px), 1fr)); }
+
+/* ---------- Ayuda: plegada tras la palabra «Ayuda» ---------- */
+.help-section { padding: 0 0 8px; }
+.help-toggle { display: flex; align-items: center; gap: 14px; width: 100%; min-height: 64px; margin-top: 8px; padding: 0 20px; border: 1px solid var(--line); border-radius: var(--radius); background: var(--surface); color: var(--text); font: inherit; cursor: pointer; transition: border-color 0.15s; }
+.help-toggle:hover, .help-toggle:focus-visible { border-color: var(--red); }
+.help-toggle-word { font: 800 1.35rem system-ui, sans-serif; letter-spacing: -0.01em; }
+.help-toggle-hint { flex: 1; text-align: left; color: var(--muted); font-size: 0.9rem; }
+.help-toggle .ico-wrap { transition: rotate 0.3s; }
+.help-toggle[aria-expanded="true"] .ico-wrap { rotate: 180deg; }
+.help-panel { display: grid; grid-template-rows: 0fr; transition: grid-template-rows 0.42s cubic-bezier(0.2, 0.8, 0.2, 1); }
+.help-panel[hidden] { display: none; }
+.help-panel.open { grid-template-rows: 1fr; }
+.help-panel-inner { min-height: 0; overflow: hidden; }
+.help-center { display: grid; gap: 22px; justify-items: center; text-align: center; }
+.help-center h2 { margin: 0; max-width: none; }
+.help-center .section-lead { margin: 0 auto; }
+.quick-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 200px), 1fr)); gap: 12px; width: 100%; }
+.quick-card { display: grid; gap: 4px; justify-items: center; align-content: start; padding: 18px 12px; border: 1px solid var(--line); border-radius: var(--radius); background: var(--surface); color: var(--text); text-align: center; font: inherit; cursor: pointer; transition: transform 0.2s, border-color 0.2s; }
+.quick-card:hover, .quick-card:focus-visible { transform: translateY(-3px); border-color: var(--red); outline: none; }
+.quick-card b { font-size: 1rem; }
+.quick-card small { color: var(--muted); }
+.quick-ico { display: grid; place-items: center; width: 46px; height: 46px; margin-bottom: 6px; border-radius: 12px; background: color-mix(in srgb, var(--red) 12%, var(--surface)); color: var(--accent); }
+.help-tabs { justify-content: center; }
+.help-body { width: min(100%, 860px); text-align: left; }
+.help-rec { width: 100%; text-align: left; }
+.help-cta { justify-content: center; }
+
+/* ---------- «Listo para imprimir» (diálogo del Estudio IA) ---------- */
+.print-dlg { width: min(680px, calc(100vw - 24px)); max-height: calc(100dvh - 24px); padding: 0; border: 1px solid var(--line); border-radius: var(--radius); background: var(--surface); color: var(--text); }
+.print-dlg::backdrop { background: rgba(0, 0, 0, 0.6); }
+.print-body { display: grid; gap: 12px; padding: 20px; }
+.print-body h2 { margin: 0; max-width: none; font-size: 1.3rem; }
+.print-body p { margin: 0; max-width: none; }
+.print-body label { display: grid; gap: 4px; color: var(--muted); font-size: 0.9rem; }
+.print-chk { display: flex !important; align-items: center; gap: 8px; color: var(--text) !important; }
+.print-custom { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.print-custom[hidden] { display: none; }
+.print-dlg canvas.checker { width: 100%; max-height: 42vh; object-fit: contain; border: 1px solid var(--line); border-radius: 10px; background: repeating-conic-gradient(#d0d0d0 0 25%, #f0f0f0 0 50%) 0 0 / 18px 18px; }
+.print-info { color: var(--muted); font-size: 0.85rem; }
+.print-warn { margin: 0; padding-left: 18px; color: var(--warn); font-size: 0.85rem; }
+.print-status { min-height: 1.2em; color: var(--accent); font-weight: 600; }
+.print-actions { gap: 8px; }

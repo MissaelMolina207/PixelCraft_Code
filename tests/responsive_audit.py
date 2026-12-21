@@ -1,5 +1,10 @@
 import subprocess, sys
 from playwright.sync_api import sync_playwright
+import base64 as _b64, io as _io
+from PIL import Image as _Im, ImageDraw as _Dr
+_im = _Im.new('RGB', (900, 700), 'white'); _d = _Dr.Draw(_im); _d.ellipse([150, 50, 750, 650], fill=(200, 20, 30)); _d.ellipse([350, 250, 550, 450], fill='white'); _im.save('/tmp/pc-scan-logo.png')
+_small = _im.resize((300, 233)); _buf = _io.BytesIO(); _small.save(_buf, 'PNG'); LOGO_URL = 'data:image/png;base64,' + _b64.b64encode(_buf.getvalue()).decode()
+
 srv = subprocess.Popen(['node','--no-warnings','devserver.mjs'], cwd=__import__('os').path.dirname(__import__('os').path.abspath(__file__)), stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True); srv.stdout.readline()
 B='http://127.0.0.1:8790'; H={'X-Requested-With':'pc-admin','Content-Type':'application/json'}
 OVER = r"""
@@ -16,7 +21,10 @@ OVER = r"""
   return { docOverflow: document.documentElement.scrollWidth > W + 1, scrollW: document.documentElement.scrollWidth, W, bad: bad.slice(0, 6), n: bad.length };
 }
 """
-VPS=[('360x740',360,740),('390x844',390,844),('768x1024',768,1024),('1024x768',1024,768),('1440x900',1440,900)]
+VPS_ALL=[('360x740',360,740),('390x844',390,844),('768x1024',768,1024),('1024x768',1024,768),('1440x900',1440,900)]
+import os as _os
+_ONLY=[x for x in _os.environ.get('AUDIT_ONLY','').split(',') if x]; _SCH=[x for x in _os.environ.get('AUDIT_SCHEMES','light,dark').split(',') if x]
+VPS=[v for v in VPS_ALL if not _ONLY or v[0] in _ONLY]   # p. ej. AUDIT_ONLY=360x740,390x844 AUDIT_SCHEMES=dark → tandas cortas
 fails=0; total=0
 def chk(label, res):
     global fails,total
@@ -53,7 +61,7 @@ with sync_playwright() as p:
         api.put(B+'/api/admin?r=settings&key=campaigns', data={'value': cs}, headers=HH)
     campaign_on('halloween')
     caps='{"engine":"cloudflare","ready":true,"refs":true,"llm":true,"hd":false}'
-    for scheme in ['light','dark']:
+    for scheme in _SCH:
       for name,w,h in VPS:
         ctx=b.new_context(viewport={'width':w,'height':h},color_scheme=scheme,is_mobile=w<500,has_touch=w<800); ctx.set_default_timeout(8000)
         pg=ctx.new_page(); pg.route('**/api/generate', lambda r: r.fulfill(status=200, content_type='application/json', body=caps))
@@ -63,7 +71,10 @@ with sync_playwright() as p:
         chk(f'{tag} tienda (chips con subcategorías)', pg.evaluate(OVER))
         pg.click('#chips [data-sector="all"]'); pg.wait_for_timeout(400); chk(f'{tag} filas de carruseles', pg.evaluate(OVER))
         pg.wait_for_selector('.cms-block'); chk(f'{tag} bloques CMS (carrusel ancho completo, collage, banner) + anuncio de temporada', pg.evaluate(OVER))
-        pg.add_style_tag(content='html{scroll-behavior:auto !important}'); pg.locator('[data-detail-id="llavero-3d"]').scroll_into_view_if_needed(); pg.locator('[data-detail-id="llavero-3d"]').click(); pg.wait_for_timeout(900); chk(f'{tag} vista expandida + relacionados', pg.evaluate(OVER)); pg.keyboard.press('Escape'); pg.wait_for_timeout(500)
+        pg.locator('#contacto').scroll_into_view_if_needed(); pg.locator('#estQty').fill('8'); pg.locator('#estProduct').select_option('llavero-3d'); pg.wait_for_timeout(300); chk(f'{tag} cotización (estimador, formulario y recomendados)', pg.evaluate(OVER))
+        pg.click('#helpToggle'); pg.wait_for_timeout(1000); chk(f'{tag} ayuda desplegada (pantalla completa)', pg.evaluate(OVER)); pg.click('#helpToggle'); pg.wait_for_timeout(600)
+        pg.evaluate("u => document.dispatchEvent(new CustomEvent('print:open', {detail: {image: u}}))", LOGO_URL); pg.wait_for_selector('dialog.print-dlg[open] canvas'); pg.wait_for_function("document.querySelector('.print-info').textContent.includes('300 DPI')"); chk(f'{tag} diálogo «Listo para imprimir»', pg.evaluate(OVER)); pg.keyboard.press('Escape'); pg.wait_for_timeout(300)
+        pg.add_style_tag(content='html{scroll-behavior:auto !important}'); pg.locator('#rows [data-detail-id="llavero-3d"]').scroll_into_view_if_needed(); pg.locator('#rows [data-detail-id="llavero-3d"]').click(); pg.wait_for_timeout(900); chk(f'{tag} vista expandida + relacionados', pg.evaluate(OVER)); pg.keyboard.press('Escape'); pg.wait_for_timeout(500)
         if w<900:
             pg.click('#burger'); pg.wait_for_timeout(450); chk(f'{tag} drawer abierto', pg.evaluate(OVER)); pg.click('#drawerClose'); pg.wait_for_timeout(300)
         pg.click('#studioBubble'); pg.wait_for_timeout(600); chk(f'{tag} panel del chat', pg.evaluate(OVER)); pg.keyboard.press('Escape'); pg.wait_for_timeout(350)
@@ -72,12 +83,15 @@ with sync_playwright() as p:
         pg.goto(B+'/index.html#ayuda'); pg.wait_for_selector('.help-tab'); chk(f'{tag} ayuda', pg.evaluate(OVER))
         pg.goto(B+'/admin.html'); chk(f'{tag} admin login', pg.evaluate(OVER))
         pg.fill('#pw','taller-seguro-2026'); pg.click('#loginBtn'); pg.wait_for_selector('#app:not([hidden])')
-        for view in ['panel','orders','board','calc','channels','suppliers','blocks','seasons','site','team','products']:
+        for view in ['panel','orders','board','calc','channels','suppliers','print','blocks','seasons','site','team','products']:
             pg.goto(B+f'/admin.html#{view}'); pg.wait_for_timeout(600); chk(f'{tag} admin/{view}', pg.evaluate(OVER))
             if view == 'suppliers':
                 pg.locator('.adm-sup-card').first.click(); pg.wait_for_selector('.adm-table tbody tr'); chk(f'{tag} admin/proveedor (catálogo)', pg.evaluate(OVER))
                 pg.click('text=+ Insumo'); pg.wait_for_selector('.adm-dialog'); chk(f'{tag} modal de insumo', pg.evaluate(OVER)); pg.keyboard.press('Escape')
                 pg.click('text=Editar ficha'); pg.wait_for_selector('.adm-dialog'); chk(f'{tag} modal de proveedor', pg.evaluate(OVER)); pg.keyboard.press('Escape')
+            if view == 'print':
+                pg.set_input_files('input[type=file]', '/tmp/pc-scan-logo.png'); pg.wait_for_selector('.adm-compare:not([hidden])'); pg.wait_for_function("document.querySelector('.adm-hint[aria-live]').textContent.includes('Salida')", timeout=30000); pg.wait_for_timeout(300); chk(f'{tag} admin/impresión con diseño cargado', pg.evaluate(OVER))
+                pg.wait_for_function("!document.querySelector('#toast').classList.contains('show')", timeout=8000); pg.wait_for_timeout(500)   # que termine el aviso antes de pasar a otra vista
             if view == 'blocks':
                 pg.locator('.adm-block').nth(1).locator('text=Editar').click(); pg.wait_for_selector('.adm-dialog'); chk(f'{tag} editor de collage', pg.evaluate(OVER)); pg.keyboard.press('Escape')
             if view == 'seasons':

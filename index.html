@@ -18,6 +18,7 @@
     <link rel="stylesheet" href="css/studio-chat.css">
     <link rel="stylesheet" href="css/float.css">
     <link rel="stylesheet" href="css/help.css">
+    <link rel="stylesheet" href="css/screens.css">
     <link rel="stylesheet" href="css/responsive.css">
 </head>
 <body>
@@ -204,6 +205,9 @@
                 </div>
 
                 <!-- Filas de carruseles: cada 10 productos se genera una fila nueva (ver js/catalog.js) -->
+                <!-- Fila rotativa (Mejores del taller / Más vendidos / Tus clics): js/rotation.js -->
+                <div id="rotRow" class="rot-row" hidden></div>
+
                 <div id="rows" aria-live="polite"></div>
 
                 <p class="note" style="margin-top:16px">Precios de muestra en MXN. En volumen el costo por pieza baja: cotiza.</p>
@@ -231,24 +235,23 @@
             </div>
         </section>
 
-        <section id="ayuda">
-            <div class="wrap">
-                <h2>Ayuda y autoservicio</h2>
-                <p class="help-lead">Respuestas rápidas para diseñar, cotizar y seguir tu pedido sin esperar a nadie.</p>
-                <div class="help-tabs" id="helpTabs" role="tablist" aria-label="Temas de ayuda"></div>
-                <div class="help-body" id="helpBody"></div>
-                <div class="row help-cta">
-                    <a class="btn red" id="helpWa" href="#contacto" target="_blank" rel="noopener">¿Otra duda? Escríbenos por WhatsApp</a>
-                    <a class="btn" href="rastreo.html">Rastrear mi pedido</a>
-                </div>
-            </div>
-        </section>
+        <!-- ============ COTIZACIÓN (pantalla completa): cotizador a la izquierda · productos recomendados a la derecha ============ -->
+        <section id="contacto" class="screen quote-screen">
+            <div class="wrap quote-grid">
+                <div class="quote-main">
+                    <h2>Cuéntanos el proyecto. Respondemos hoy.</h2>
+                    <p class="section-lead">Sin compromiso. Si no es viable, te lo decimos y te ahorras tiempo.</p>
 
-        <section id="contacto">
-            <div class="wrap">
-                <h2>Cuéntanos el proyecto. Respondemos hoy.</h2>
-                <p style="color:var(--soft);margin:-8px 0 22px">Sin compromiso. Si no es viable, te lo decimos y te ahorras tiempo.</p>
-                <form id="lead">
+                    <div class="estimator" id="estimator" role="group" aria-labelledby="estTitle">
+                        <h3 id="estTitle">Estimador rápido</h3>
+                        <div class="est-fields">
+                            <label class="est-fld"><span>Producto</span><select id="estProduct"></select></label>
+                            <label class="est-fld est-qty"><span>Cantidad</span><input id="estQty" type="number" min="1" max="100000" value="12" inputmode="numeric"></label>
+                        </div>
+                        <div class="est-out" id="estOut" aria-live="polite"></div>
+                    </div>
+
+                    <form id="lead">
                     <div class="two">
                         <input name="nombre" placeholder="Nombre" required autocomplete="name">
                         <input name="contacto" placeholder="WhatsApp o email" required autocomplete="tel">
@@ -263,9 +266,45 @@
                     <input class="hp" name="web" tabindex="-1" autocomplete="off" aria-hidden="true">
                     <button class="btn red" type="submit">Enviar y recibir cotización</button>
                 </form>
-                <p><a class="btn" id="waMain" target="_blank" rel="noopener" style="margin-top:16px">Escribir directo por WhatsApp</a></p>
+                    <p style="margin-top:14px"><a class="btn" id="waMain" target="_blank" rel="noopener" style="margin-top:16px">Escribir directo por WhatsApp</a></p>
+                </div>
+                <aside class="quote-side" id="quoteSide" aria-label="Productos recomendados"></aside>
             </div>
         </section>
+
+        <!-- ============ AYUDA (pantalla completa, plegada tras la palabra «Ayuda») ============ -->
+        <section id="ayuda" class="help-section">
+            <div class="wrap">
+                <button class="help-toggle" id="helpToggle" type="button" aria-expanded="false" aria-controls="helpPanel">
+                    <span class="help-toggle-word">Ayuda</span>
+                    <span class="help-toggle-hint">Preguntas frecuentes, accesos rápidos y rastreo de pedidos</span>
+                    <i data-icon="chevron-d"></i>
+                </button>
+            </div>
+            <div class="help-panel" id="helpPanel" role="region" aria-labelledby="helpToggle" hidden>
+                <div class="help-panel-inner">
+                    <div class="screen help-screen">
+                        <div class="wrap help-center">
+                            <h2>Ayuda y autoservicio</h2>
+                            <p class="section-lead">Respuestas rápidas para diseñar, cotizar y seguir tu pedido sin esperar a nadie.</p>
+                            <div class="quick-grid" id="quickGrid"></div>
+                            <div class="help-tabs" id="helpTabs" role="tablist" aria-label="Temas de ayuda"></div>
+                            <div class="help-body" id="helpBody"></div>
+                            <div class="help-rec" id="helpRec" aria-label="Productos recomendados"></div>
+                            <div class="row help-cta">
+                                <a class="btn red" id="helpWa" target="_blank" rel="noopener">¿Otra duda? Escríbenos por WhatsApp</a>
+                                <a class="btn" href="rastreo.html">Rastrear mi pedido</a>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+
+
+
+
     </main>
 
     <footer>

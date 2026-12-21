@@ -5,6 +5,7 @@ import { store } from './store.js';
 import { el } from './dom.js';
 import { icon } from './icons.js';
 import { renderBlocks } from './blocks.js';
+import { initRotation } from './rotation.js';
 
 export async function loadSite() {
   // ?preview=<id de campaña>: el admin ve una temporada apagada tal como se verá (el servidor solo lo concede con sesión de admin)
@@ -92,9 +93,10 @@ function renderPreview(season, preview) {
   document.body.append(el('div', { class: 'preview-ribbon', role: 'status' }, preview && season ? `Vista previa: ${season.name}. Solo la ves tú (sesión de admin).` : 'Vista previa no disponible: inicia sesión en /admin y vuelve a abrir el enlace.'));
 }
 
-export function renderSite({ content, capacity, season = null, blocks = [], preview = false }) {
+export function renderSite({ content, capacity, season = null, blocks = [], bestsellers = [], preview = false }) {
   store.content = content;
   store.capacity = capacity;
+  store.bestsellers = bestsellers;                 // ventas netas reales (90 días): alimentan «Los más vendidos»
   renderActions(content.hero.actions);
   renderBadges(content.badges);
   applySeason(season, preview);
@@ -104,5 +106,6 @@ export function renderSite({ content, capacity, season = null, blocks = [], prev
   renderValue(content.value);
   renderProcess(content.process);
   renderBlocks(blocks);
+  initRotation(content);                           // galerías rotativas: fila de arriba, cotización y ayuda
   document.dispatchEvent(new CustomEvent('content:ready', { detail: { ...content, season } }));
 }

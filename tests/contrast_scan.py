@@ -1,6 +1,11 @@
 import subprocess, sys, json
 from playwright.sync_api import sync_playwright
 from contrast_lib import scan
+import base64 as _b64, io as _io
+from PIL import Image as _Im, ImageDraw as _Dr
+_im = _Im.new('RGB', (900, 700), 'white'); _d = _Dr.Draw(_im); _d.ellipse([150, 50, 750, 650], fill=(200, 20, 30)); _d.ellipse([350, 250, 550, 450], fill='white'); _im.save('/tmp/pc-scan-logo.png')
+_small = _im.resize((300, 233)); _buf = _io.BytesIO(); _small.save(_buf, 'PNG'); LOGO_URL = 'data:image/png;base64,' + _b64.b64encode(_buf.getvalue()).decode()
+
 srv = subprocess.Popen(['node','--no-warnings','devserver.mjs'], cwd=__import__('os').path.dirname(__import__('os').path.abspath(__file__)), stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True); srv.stdout.readline()
 B='http://127.0.0.1:8790'; H={'X-Requested-With':'pc-admin','Content-Type':'application/json'}
 total=0; allfails={}
@@ -54,8 +59,12 @@ with sync_playwright() as p:
             while y<h:
                 pg.evaluate(f'window.scrollTo(0,{y})'); pg.wait_for_timeout(120); fails+=scan(pg); y+=500
             report(f'{tag} · tienda completa', fails)
+            pg.locator('#estProduct').select_option('llavero-3d'); pg.locator('#estQty').fill('8'); pg.locator('#estimator').scroll_into_view_if_needed(); pg.wait_for_timeout(200); report(f'{tag} · estimador (mayoreo + empujón)', scan(pg))
+            pg.locator('#estProduct').select_option('playera-1t'); pg.locator('#estQty').fill('5'); pg.wait_for_timeout(200); report(f'{tag} · estimador (aviso de mínimo)', scan(pg))
+            pg.click('#helpToggle'); pg.wait_for_timeout(1000); report(f'{tag} · ayuda desplegada (accesos rápidos, FAQ, recomendados)', scan(pg))
+            pg.evaluate("u => document.dispatchEvent(new CustomEvent('print:open', {detail: {image: u}}))", LOGO_URL); pg.wait_for_selector('dialog.print-dlg[open] canvas'); pg.wait_for_function("document.querySelector('.print-info').textContent.includes('300 DPI')"); report(f'{tag} · diálogo «Listo para imprimir» (avisos de resolución)', scan(pg)); pg.keyboard.press('Escape')
             pg.evaluate('window.scrollTo(0,0)'); pg.click('#chips [data-sector="textil"]'); pg.wait_for_timeout(500); pg.locator('#chips').scroll_into_view_if_needed(); report(f'{tag} · chips con subcategorías', scan(pg))
-            pg.click('#chips [data-sector="all"]'); pg.wait_for_timeout(400); pg.locator('[data-detail-id="llavero-3d"]').scroll_into_view_if_needed(); pg.locator('[data-detail-id="llavero-3d"]').click(); pg.wait_for_timeout(900); report(f'{tag} · vista expandida + relacionados', scan(pg)); pg.keyboard.press('Escape'); pg.wait_for_timeout(500)
+            pg.click('#chips [data-sector="all"]'); pg.wait_for_timeout(400); pg.locator('#rows [data-detail-id="llavero-3d"]').scroll_into_view_if_needed(); pg.locator('#rows [data-detail-id="llavero-3d"]').click(); pg.wait_for_timeout(900); report(f'{tag} · vista expandida + relacionados', scan(pg)); pg.keyboard.press('Escape'); pg.wait_for_timeout(500)
             pg.evaluate("document.getElementById('bubbleTipText').textContent='Tip de prueba: pega tu logo en el chat.'; document.getElementById('bubbleTip').hidden=false;"); pg.wait_for_timeout(200); report(f'{tag} · globo de tips', scan(pg)); pg.evaluate("document.getElementById('bubbleTip').hidden=true")
             if mobile:
                 pg.click('#burger'); pg.wait_for_timeout(450); report(f'{tag} · drawer abierto', scan(pg)); pg.click('#drawerClose'); pg.wait_for_timeout(300)
@@ -65,12 +74,16 @@ with sync_playwright() as p:
             pg.goto(B+'/index.html#ayuda'); pg.wait_for_selector('.help-tab'); pg.locator('.help-item summary').first.click(); pg.wait_for_timeout(300); report(f'{tag} · ayuda', scan(pg))
             pg.goto(B+'/admin.html'); pg.wait_for_selector('#login'); report(f'{tag} · admin login', scan(pg))
             pg.fill('#pw','taller-seguro-2026'); pg.click('#loginBtn'); pg.wait_for_selector('#app:not([hidden])')
-            for view in ['panel','orders','board','calc','channels','suppliers','blocks','seasons','site','team','products']:
+            for view in ['panel','orders','board','calc','channels','suppliers','print','blocks','seasons','site','team','products']:
                 pg.goto(B+f'/admin.html#{view}'); pg.wait_for_timeout(700); report(f'{tag} · admin/{view}', scan(pg))
                 if view == 'suppliers':
                     pg.locator('.adm-sup-card').first.click(); pg.wait_for_selector('.adm-table tbody tr'); report(f'{tag} · admin/proveedor (catálogo con ▲)', scan(pg))
                     pg.click('text=+ Insumo'); pg.wait_for_selector('.adm-dialog'); report(f'{tag} · modal de insumo', scan(pg)); pg.keyboard.press('Escape')
                     pg.click('text=Importar CSV'); pg.wait_for_selector('.adm-dialog'); report(f'{tag} · modal importar CSV', scan(pg)); pg.keyboard.press('Escape')
+                if view == 'print':
+                    pg.set_input_files('input[type=file]', '/tmp/pc-scan-logo.png'); pg.wait_for_selector('.adm-compare:not([hidden])'); pg.wait_for_function("document.querySelector('.adm-hint[aria-live]').textContent.includes('Salida')", timeout=30000); pg.wait_for_timeout(300)
+                    report(f'{tag} · admin/impresión con diseño cargado, avisos y ficha', scan(pg))
+                pg.wait_for_function("!document.querySelector('#toast').classList.contains('show')", timeout=8000); pg.wait_for_timeout(500)   # que termine el aviso antes de pasar a otra vista
                 if view == 'blocks':
                     pg.locator('.adm-block').nth(1).locator('text=Editar').click(); pg.wait_for_selector('.adm-dialog'); report(f'{tag} · editor de collage', scan(pg)); pg.keyboard.press('Escape')
                 if view == 'seasons':
@@ -103,6 +116,7 @@ with sync_playwright() as p:
                 while y<h:
                     pg.evaluate(f'window.scrollTo(0,{y})'); pg.wait_for_timeout(100); fails+=scan(pg); y+=500
                 report(f'{tag} · tienda completa (anuncio, cupos, bloques)', fails)
+                pg.click('#helpToggle'); pg.wait_for_timeout(1000); report(f'{tag} · ayuda desplegada', scan(pg))
                 pg.locator('[data-detail-id]').first.scroll_into_view_if_needed(); pg.locator('[data-detail-id]').first.click(); pg.wait_for_timeout(800); report(f'{tag} · vista expandida', scan(pg)); pg.keyboard.press('Escape'); pg.wait_for_timeout(400)
                 pg.evaluate('window.scrollTo(0,0)'); pg.click('#studioBubble'); pg.wait_for_timeout(600); report(f'{tag} · chat', scan(pg))
                 ctx.close()

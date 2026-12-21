@@ -346,3 +346,20 @@ tr.ch-fb-row td:first-child { box-shadow: inset 3px 0 0 #1877f2; }
 .adm-tile-row:has(> .adm-rep-fields:nth-child(2)):not(.adm-rep-row) { grid-template-columns: 96px 1fr; }
 .adm-thumb { width: 96px; height: 72px; object-fit: cover; border-radius: 8px; border: 1px solid var(--line); background: var(--surface-2); }
 @media (max-width: 720px) { .adm-tile-row { grid-template-columns: 1fr; } .adm-thumb { width: 100%; height: 120px; } .adm-block-actions .btn, .adm-block-actions select { flex: 1 1 auto; } }
+
+/* ---------- Impresión (pipeline listo para producción) ---------- */
+.adm-print-sec h2 { display: flex; align-items: center; gap: 10px; margin: 0 0 12px; font-size: 1.1rem; }
+.adm-drop { display: grid; gap: 4px; justify-items: center; padding: 28px 16px; border: 2px dashed var(--line); border-radius: var(--radius); background: var(--surface-2); color: var(--muted); text-align: center; cursor: pointer; transition: border-color 0.15s, background 0.15s; }
+.adm-drop strong { color: var(--text); font-size: 1.05rem; }
+.adm-drop:hover, .adm-drop:focus-visible, .adm-drop.over { border-color: var(--red); background: color-mix(in srgb, var(--red) 8%, var(--surface-2)); outline: none; }
+.adm-compare { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; margin-top: 14px; }
+.adm-compare[hidden] { display: none; }
+.adm-compare figure { margin: 0; display: grid; gap: 6px; min-width: 0; }
+.adm-compare figcaption { color: var(--muted); font-size: 0.85rem; text-align: center; }
+.adm-cv { width: 100%; max-height: 360px; object-fit: contain; border: 1px solid var(--line); border-radius: 10px; background: #fff; }
+.adm-cv.checker { background: repeating-conic-gradient(#d0d0d0 0 25%, #f0f0f0 0 50%) 0 0 / 18px 18px; }
+@media (max-width: 720px) { .adm-compare { grid-template-columns: minmax(0, 1fr); } }
+.adm-print-warn { margin: 6px 0 0; padding-left: 18px; color: var(--warn); font-size: 0.88rem; }
+.adm-print-warn:empty { display: none; }
+.adm-actions[hidden] { display: none; }
+.fld[hidden], label.fld[hidden] { display: none; }

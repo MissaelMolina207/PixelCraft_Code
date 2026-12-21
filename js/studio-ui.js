@@ -98,6 +98,7 @@ export function createChatUI(h) {
             m.hd ? 'Vista de alta calidad' : 'Vista previa: el arte final lo afinamos contigo')));
         body.push(el('div', { class: 'chat-actions' },
           el('a', { class: 'btn', href: m.image, download: `pixelcraft-diseno.${ext}` }, 'Descargar'),
+          el('button', { class: 'btn', type: 'button', onclick: () => document.dispatchEvent(new CustomEvent('print:open', { detail: { image: m.image } })) }, 'Listo para imprimir'),   // quita fondo + 300 DPI (js/print/studio-print.js, carga perezosa)
           (m.actions || []).map(a => el('button', { class: `btn${a.primary ? ' red' : ''}`, type: 'button', onclick: a.onClick }, a.label))));
       }
       if (m.promptEn) body.push(el('details', { class: 'chat-prompt' }, el('summary', {}, 'Ver el prompt mejorado'), el('pre', {}, m.promptEn)));

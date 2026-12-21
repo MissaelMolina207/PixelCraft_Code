@@ -89,3 +89,23 @@ Backend: `api/generate.js` (un turno del chat) · `lib/prompts.js` (**aquí se e
 - **Vista previa:** el botón «Vista previa» abre `index.html?preview=<id>` y solo funciona con tu sesión de admin (nunca se cachea ni se publica).
 - **IA estacional:** la burbuja mezcla (≈60 %) o usa solo las frases de la campaña activa.
 - La fecha «de hoy» se calcula en hora de México (`America/Mexico_City`), no en UTC.
+
+## Cotización y Ayuda a pantalla completa · Rotación inteligente de galerías
+
+- **Orden de la página (onepage):** … Taller de verdad → bloques CMS → Cuatro pasos → **Cotización** (100 % de la altura de la pantalla) → **Ayuda** (plegada tras la palabra «Ayuda»).
+- **Cotización:** dos columnas en escritorio — cotizador a la izquierda (estimador + formulario) y productos recomendados a la derecha; en celular se apilan. El estimador usa los precios REALES del catálogo (1 pieza y mayoreo, mínimo «desde N pzs», `lib/estimate.js`), muestra el ahorro y un empujón honesto («con 10 pzs baja a $65 c/u y pagas menos que por 8») y **viaja anexado al mensaje del formulario**.
+- **Ayuda:** cualquier botón «Ayuda» (menú, drawer, accesos rápidos, `#ayuda`) la despliega a pantalla completa y lleva hasta ella. Contenido centrado: 6 accesos rápidos, preguntas frecuentes (editables en `data/help.json`, incluido `quick`) y una tira de productos.
+- **Rotación inteligente (`js/rotation.js`):** cada galería muestra UNA de tres fuentes — «Mejores productos del taller» (productos marcados «Mejor del taller» en el admin, primero), «Los más vendidos» (ventas netas reales de 90 días del libro de inventario, `/api/site → bestsellers`) y «Basado en tus clics recientes» (solo en el navegador del cliente, `pc-recent`). Rota al **recargar** y al **cambiar de sección** (solo las galerías fuera de pantalla; nunca cambia lo que el cliente está mirando). Una fuente sin datos suficientes se salta sola. Hay botones para elegir la fuente a mano.
+- **Dónde:** fila rotativa arriba del catálogo (se apaga en `/admin → Sitio`), carruseles de `/admin → Bloques` con «Rotación inteligente», recomendados de Cotización y tira de Ayuda.
+
+## Archivos listos para impresión (pipeline print-ready)
+
+`/admin → Impresión`: carga un diseño (arrastrar, elegir o pegar) y sale solo: **fondo transparente** → recorte → **300 DPI exactos** a la medida de estampado → contorno **SVG** de corte (mm reales) o trazo de 1 tinta → **CMYK** → **ficha técnica PDF** (datos editables, SKU del proveedor desde Proveedores, diagrama de ubicación, 3 códigos de barras Code 128, y el arte a escala 1:1 con marcas de corte) → paquete `.zip`.
+
+- **Todo corre en el navegador** (JavaScript puro, sin dependencias): el archivo del cliente no se sube a ningún servidor, no hay límites de tiempo de Vercel ni costo por imagen. Código en `lib/print/` (probado en Node) y `js/print/`.
+- **Estudio IA:** cada diseño generado trae «Listo para imprimir» (PNG transparente a 300 DPI + SVG de corte para el cliente).
+- **Límites honestos:** (1) el fondo se quita por COLOR (inundación desde el borde, con alfa de borde por modelo de dos colores): excelente con fondos lisos, no entiende fotos de fondo complejo; (2) escalar no inventa detalle: el arte avisa los DPI reales del original; (3) el CMYK es conversión matemática SIN perfil ICC: para tonos críticos usa el PNG RGB con el perfil de tu máquina; (4) no se guarda nada en servidor (no hay almacenamiento en Vercel Hobby): se descarga.
+
+## Auditoría pre-despliegue
+
+`node tests/check_imports.mjs` (o `npm run check`): imports que existen y con la misma capitalización (Windows no distingue, Vercel sí), el navegador nunca alcanza código de servidor, ≤ 12 funciones en `/api` y `data/**` en `includeFiles`.

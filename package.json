@@ -4,7 +4,11 @@
   "type": "module",
   "scripts": {
     "static": "npx serve .",
-    "dev": "npx vercel dev"
+    "dev": "npx vercel dev",
+    "check": "node tests/check_imports.mjs",
+    "test:print": "node tests/smoke_print.mjs"
   },
-  "engines": { "node": "22.x" }
+  "engines": {
+    "node": "22.x"
+  }
 }
