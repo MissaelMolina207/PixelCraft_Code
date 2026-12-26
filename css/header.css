@@ -83,8 +83,6 @@ html { scroll-padding-top: calc(var(--header-h) + 8px); }
 .hdr-search-btn:hover { background: var(--hover); color: var(--text); }
 
 .hdr-tools { grid-area: tools; display: flex; align-items: center; gap: 4px; }
-.hdr-loc { display: none; align-items: center; gap: 6px; padding-left: 10px; border: 1px solid var(--line); border-radius: 10px; color: var(--muted); }
-.hdr-loc select { width: auto; min-height: 42px; padding: 0 8px 0 0; border: 0; background: transparent; font-size: 0.9rem; }
 
 .icon-btn {
   position: relative;
@@ -212,10 +210,9 @@ body.no-scroll { overflow: hidden; }  /* el fondo no se desplaza mientras hay un
 }
 .seg button.on { background: var(--red); color: var(--on-red); }
 
-/* ---------- ≥ 900px: aparece la fila de navegación y el selector de ubicación; se va el ☰ ---------- */
+/* ---------- ≥ 900px: aparece la fila de navegación; se va el ☰ ---------- */
 @media (min-width: 900px) {
   .hdr-top { grid-template-columns: auto 1fr auto; grid-template-areas: "logo search tools"; gap: 12px 24px; }
-  .hdr-loc { display: flex; }
   .burger { display: none; }
   .hdr-nav { display: block; }
   .drawer, .scrim#drawerScrim { display: none; }

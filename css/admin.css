@@ -363,3 +363,8 @@ tr.ch-fb-row td:first-child { box-shadow: inset 3px 0 0 #1877f2; }
 .adm-print-warn:empty { display: none; }
 .adm-actions[hidden] { display: none; }
 .fld[hidden], label.fld[hidden] { display: none; }
+
+/* ---------- Cobertura geográfica (Catálogo) ---------- */
+.adm-cov { margin-bottom: 14px; }
+.adm-cov > summary { cursor: pointer; font-weight: 700; }
+.adm-cov-body { display: grid; gap: 12px; margin-top: 12px; }

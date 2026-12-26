@@ -62,15 +62,6 @@ export function initSiteHeader() {
     matchMedia('(min-width: 900px)').addEventListener('change', e => { if (e.matches) setOpen(false); }); // al agrandar la ventana, no queda "abierto" oculto
   }
 
-  // --- Ubicación: dos selectores (header y drawer) siempre sincronizados ---
-  const loc = $('#loc'), locM = $('#locM');
-  if (loc && locM) {
-    const sync = from => { const v = from.value; (from === loc ? locM : loc).value = v; try { localStorage.setItem('pc-loc', v); } catch { /* sin storage: no pasa nada */ } };
-    try { const v = localStorage.getItem('pc-loc'); if (v) { loc.value = v; locM.value = v; } } catch { /* idem */ }
-    loc.addEventListener('change', () => sync(loc));
-    locM.addEventListener('change', () => sync(locM));
-  }
-
   // --- Búsqueda: Enter / lupa lleva al catálogo (el filtrado en vivo lo hace catalog.js con el evento input) ---
   $('#searchForm')?.addEventListener('submit', e => {
     e.preventDefault();

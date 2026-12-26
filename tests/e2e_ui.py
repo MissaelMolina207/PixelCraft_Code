@@ -53,7 +53,7 @@ with sync_playwright() as p:
     check('header: fila 1 = logo, búsqueda y carrito a la MISMA altura (±14px)', abs(logo['y'] - search['y']) < 16 and abs(cart['y'] - search['y']) < 16 and search['width'] > 420)
     check('header: fila 2 (navegación) queda DEBAJO de la fila 1', nav['y'] >= search['y'] + search['height'] - 2)
     check('header: enlaces en orden Catálogo · Estudio IA · Proceso · Rastreo · Contacto · Ayuda', [t.strip() for t in pg.locator('.hdr-nav a').all_inner_texts()] == ['Catálogo', 'Estudio IA', 'Proceso', 'Rastreo', 'Contacto', 'Ayuda'])
-    check('header: en escritorio NO hay hamburguesa; sí hay selector de ubicación', not pg.locator('#burger').is_visible() and pg.locator('#loc').is_visible())
+    check('header: en escritorio NO hay hamburguesa ni selector de ubicación/envío (la cobertura se resuelve en silencio, sin preguntar)', not pg.locator('#burger').is_visible() and pg.locator('#loc, #locM, .hdr-loc').count() == 0 and 'Envío a todo México' not in pg.content())
     pg.evaluate('window.scrollTo(0, 1800)'); pg.wait_for_timeout(300); check('header: sticky (sigue arriba tras hacer scroll)', abs(bb(pg.locator('.site-header'))['y']) < 1)
     hh = pg.evaluate("parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--header-h'))"); check(f'header: mide su alto real en --header-h ({hh}px) con ResizeObserver', abs(hh - bb(pg.locator('.site-header'))['height']) < 2)
     pg.evaluate('window.scrollTo(0,0)'); pg.click('.hdr-nav a[href="#catalogo"]'); pg.wait_for_timeout(1200); top = bb(pg.locator('#catalogo'))['y']; check(f'header: el ancla #catalogo aterriza justo debajo del header (top={top:.0f}px, header={hh:.0f}px)', hh - 2 <= top <= hh + 30)
@@ -72,7 +72,7 @@ with sync_playwright() as p:
     for _ in range(14):
         pg.keyboard.press('Tab'); inside &= pg.evaluate("!!document.activeElement.closest('#drawer')")
     check('drawer: trampa de foco — 14 Tab seguidos y el foco jamás sale del menú', inside)
-    pg.select_option('#locM', 'Recoger en taller'); check('drawer: el selector de ubicación se sincroniza con el del header', pg.evaluate("document.getElementById('loc').value") == 'Recoger en taller' and pg.evaluate("localStorage.getItem('pc-loc')") == 'Recoger en taller')
+    check('drawer: sin selector de ubicación y sin barra de código postal (Apariencia es la única sección de ajustes)', pg.locator('#drawer select, #drawer input[type=text], #drawer input[inputmode=numeric]').count() == 0 and pg.locator('#drawer .drawer-sec:not(.drawer-cta)').count() == 1)
     pg.click('#drawer [data-theme-set="dark"]'); check('drawer: control de 3 opciones fija el tema (aria-checked)', pg.evaluate("document.documentElement.dataset.theme") == 'dark' and pg.locator('#drawer [data-theme-set="dark"]').get_attribute('aria-checked') == 'true')
     pg.keyboard.press('Escape'); pg.wait_for_timeout(450)
     check('drawer: Esc lo cierra, vuelve a ser inerte y el foco REGRESA al botón ☰', pg.evaluate("document.getElementById('drawer').inert") and pg.evaluate("document.activeElement.id") == 'burger' and pg.locator('#drawerScrim').is_hidden())

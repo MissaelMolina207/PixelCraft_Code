@@ -36,7 +36,7 @@ for (const f of files) {
 if (!unresolved) ok(`${files.length} archivos JS: todos los imports relativos existen y coinciden en mayúsculas`);
 
 // 2) el navegador no puede alcanzar código de servidor
-const SAFE_LIB = /^lib\/(icons|techs|calc|cms-core|estimate)\.js$|^lib\/print\//;   // módulos PUROS (sin node:, sin DB): los únicos de /lib que el navegador puede importar
+const SAFE_LIB = /^lib\/(icons|techs|calc|cms-core|estimate|geo)\.js$|^lib\/print\//;   // módulos PUROS (sin node:, sin DB): los únicos de /lib que el navegador puede importar
 const entries = ['js/main.js', 'js/track.js', 'js/admin/main.js'].map(e => join(ROOT, e)).filter(existsSync);
 const reach = (start) => { const seen = new Set(), stack = [start]; while (stack.length) { const f = stack.pop(); if (seen.has(f)) continue; seen.add(f); for (const d of graph.get(f) || []) if (typeof d === 'string' && d.startsWith(ROOT)) stack.push(d); } return seen; };
 let leaks = 0;
