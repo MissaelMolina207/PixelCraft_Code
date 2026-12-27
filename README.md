@@ -68,7 +68,7 @@ Backend: `api/generate.js` (un turno del chat) · `lib/prompts.js` (**aquí se e
 - **Orden:** en `/admin → Catálogo`, ↑ ↓ cambia la posición de un producto (y con eso en qué fila cae).
 - **Visibles por pantalla:** `--n` en `css/sections.css` (1.5 en celular, 2 desde 480 px, 3 desde 640, 4 desde 900, 5 desde 1200). Las flechas `cat-prev` / `cat-next` avanzan una "página" y solo aparecen con mouse; en táctil se desliza (scroll-snap).
 - **Tarjeta:** insignias técnicas (`lib/techs.js`: agrega una técnica = una línea), precio de 1 pieza y mayoreo (`pmayoreo` + `minmay`; vacío = sin mayoreo). El mayoreo es informativo: el checkout cobra la muestra de 1 pieza.
-- **Vista expandida (inline):** clic en cualquier parte de la tarjeta o en «Ver detalles». Muestra precios, tolerancia (`tolerancia`), ficha técnica (`ficha`: una línea «Dato: valor») y comprar muestra / cotizar. Abajo: carrusel de relacionados (parecido por subcategoría/categoría/técnica + lo que buscaste + lo que ya viste, guardado SOLO en el navegador del cliente).
+- **Vista expandida (inline):** clic en la imagen (o en cualquier parte no interactiva) de la tarjeta, o en su título (botón accesible por teclado). Muestra precios, tolerancia (`tolerancia`), ficha técnica (`ficha`: una línea «Dato: valor») y comprar muestra / cotizar. Abajo: carrusel de relacionados (parecido por subcategoría/categoría/técnica + lo que buscaste + lo que ya viste, guardado SOLO en el navegador del cliente).
 - **Estudio IA:** «Rediseñar con el Estudio IA» (tarjeta y detalle) abre la burbuja con el producto como contexto: adjunta su foto (`img`, si tiene) y deja el concepto escrito. Evento `studio:open` → `js/float.js` → `studio:seed` → `js/studio.js`.
 - **Pruebas:** `tests/e2e_catalog.py`.
 

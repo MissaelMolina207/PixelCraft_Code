@@ -136,12 +136,11 @@ const media = (p, tag = '') => `<div class="card-gallery">${p.img ? `<img src="$
 const card = (p, tag = '') => `
   <article class="card pro-card" role="listitem" data-id="${esc(p.id)}" data-open="false">
     ${media(p, tag)}
-    <h3>${esc(p.name)}</h3>
+    <h3 class="card-title"><button class="card-title-btn" type="button" data-detail-id="${esc(p.id)}" aria-expanded="false">${esc(p.name)}</button></h3>
     ${p.specs ? `<p class="specs">${esc(p.specs)}</p>` : ''}
     ${priceLine(p)}
     <div class="card-actions">
       <button class="btn ai ai-redesign-btn" type="button" data-ai-id="${esc(p.id)}">✨ Rediseñar con el Estudio IA</button>
-      <button class="btn" type="button" data-detail-id="${esc(p.id)}" aria-expanded="false">Ver detalles</button>
     </div>
   </article>`;
 
@@ -368,7 +367,7 @@ export function bindRows(rows) {
     if (t.closest('[data-detail-close]')) return closeDetail();
     const btn = t.closest('[data-detail-id]');
     const cardEl = t.closest('.pro-card');
-    if (btn || (cardEl && !t.closest('a, button'))) {         // clic en el botón O en cualquier parte "muerta" de la tarjeta
+    if (btn || (cardEl && !t.closest('a, button'))) {         // clic en el TÍTULO (botón accesible por teclado) O en cualquier parte "muerta" de la tarjeta, imagen incluida
       const id = (btn || cardEl.querySelector('[data-detail-id]')).dataset.detailId;
       const trigger = btn || cardEl.querySelector('[data-detail-id]');
       const row = (btn || cardEl).closest('.cat-row');

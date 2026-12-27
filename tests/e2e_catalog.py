@@ -83,7 +83,7 @@ with sync_playwright() as p:
     check('tarjeta: mayoreo "$89 MXN (1 pza) | $65 MXN (mayoreo 10+)" con el ahorro (-27%)', all(s in txt for s in ['$89 MXN', '(1 pza)', '$65 MXN', '(mayoreo 10+)', '-27%']))
     check('tarjeta: insignias técnicas visibles (Serigrafía en la playera, SLA en la resina, Sublimación en la taza)', 'SERIGRAFÍA' in pg.locator(CARDS + '[data-id="playera-1t"]').inner_text().upper() and 'SLA' in pg.locator(CARDS + '[data-id="prototipo-resina"]').inner_text().upper() and 'SUBLIMACIÓN' in pg.locator('#rows').inner_text().upper())
     check('tarjeta: un producto sin mayoreo muestra solo su precio y unidad ("$219 MXN desde 12 pzs")', '$219 MXN' in pg.locator(CARDS + '[data-id="playera-1t"]').inner_text() and 'mayoreo' not in pg.locator(CARDS + '[data-id="playera-1t"]').inner_text())
-    check('tarjeta: lleva el botón destacado "Rediseñar con el Estudio IA" y "Ver detalles"', 'Rediseñar con el Estudio IA' in ll.locator('.btn.ai').inner_text() and ll.locator('[data-detail-id]').count() == 1)
+    check('tarjeta: lleva el botón destacado "Rediseñar con el Estudio IA" y el título como disparador del detalle (sin "Ver detalles")', 'Rediseñar con el Estudio IA' in ll.locator('.btn.ai').inner_text() and ll.locator('[data-detail-id]').count() == 1)
 
     # ===================== C. VISTA EXPANDIDA =====================
     pg.locator(CARDS + '[data-id="llavero-3d"] h3').click(); pg.wait_for_timeout(700)
@@ -99,7 +99,7 @@ with sync_playwright() as p:
     check('detalle: botón destacado "Rediseñar con el Estudio IA" + comprar muestra + cotizar por WhatsApp', d.locator('.detail-actions .btn.ai').count() == 1 and d.locator('[data-add="llavero-3d"]').count() == 1 and 'wa.me' in d.locator('.detail-actions a').get_attribute('href'))
     check('detalle: carrusel "Productos relacionados o inspirados en tus búsquedas" con ≤ 10 productos, sin el actual', d.locator('.detail-related h4').inner_text() == 'Productos relacionados o inspirados en tus búsquedas' and 0 < d.locator('.detail-related .pro-card').count() <= 10 and d.locator('.detail-related .pro-card[data-id="llavero-3d"]').count() == 0)
     pg.locator('#rows .cat-row').first.locator('.detail [data-detail-close]').click(); pg.wait_for_timeout(600)
-    check('detalle: el botón ✕ lo cierra, devuelve el foco a "Ver detalles" y lo oculta', d.is_hidden() and pg.evaluate("document.activeElement.dataset.detailId") == 'llavero-3d')
+    check('detalle: el botón ✕ lo cierra, devuelve el foco al TÍTULO de la tarjeta y lo oculta', d.is_hidden() and pg.evaluate("document.activeElement.dataset.detailId") == 'llavero-3d')
     pg.locator(CARDS + '[data-id="llavero-3d"] [data-detail-id]').click(); pg.wait_for_timeout(500); pg.locator(CARDS + '[data-id="llavero-3d"] [data-detail-id]').click(); pg.wait_for_timeout(600)
     check('detalle: un segundo clic en la misma tarjeta lo cierra (toggle)', d.is_hidden())
     pg.locator(CARDS + '[data-id="llavero-3d"] [data-detail-id]').click(); pg.wait_for_timeout(500); pg.keyboard.press('Escape'); pg.wait_for_timeout(600); check('detalle: Esc lo cierra', d.is_hidden())

@@ -91,6 +91,12 @@
 .pro-card h3 { margin: 0; font-size: 1rem; line-height: 1.25; max-width: none; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
 .pro-card .specs { margin: 0; color: var(--muted); font-size: 0.82rem; max-width: none; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
 .card-actions { display: grid; gap: 8px; margin-top: auto; padding-top: 4px; }
+/* El detalle se abre con la IMAGEN (ratón/táctil) y con el TÍTULO (teclado y lector de pantalla): el título es un <button> dentro del <h3>. */
+.pro-card .card-gallery { cursor: pointer; }
+.card-title-btn { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; width: 100%; padding: 0; border: 0; background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; overflow-wrap: anywhere; }
+.card-title-btn:hover { text-decoration: underline; text-underline-offset: 3px; }
+.card-title-btn:focus-visible { outline: 3px solid var(--text); outline-offset: 2px; border-radius: 4px; }
+.card-title-btn[aria-expanded="true"] { color: var(--accent); }
 .pro-card .btn { min-height: 42px; padding: 0 10px; font-size: 0.85rem; text-align: center; line-height: 1.2; }
 .btn.ai { background: var(--red); color: var(--on-red); border-color: var(--red); }
 .btn.ai:hover { background: var(--red-hover); }
